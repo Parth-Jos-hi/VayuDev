@@ -35,8 +35,6 @@ def get_repository(db: Annotated[Session, Depends(get_db)]) -> AirQualityReads:
 
 Repository = Annotated[AirQualityReads, Depends(get_repository)]
 Page = Annotated[AirQualityPage, Query()]
-
-
 def get_station(station_id: UUID, repository: Repository) -> AirQualityStation:
     try:
         return require_station(repository, station_id)
