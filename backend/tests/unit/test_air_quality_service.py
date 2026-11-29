@@ -50,7 +50,7 @@ class FakeRepository:
             batches_executed=int(bool(records)),
         )
 
-    def upsert_sensors(self, records):
+    def upsert_sensors(self, records, now, freshness_seconds):
         self.sensors.extend(records)
         return RepositoryWriteResult(
             records_received=len(records),
@@ -61,11 +61,11 @@ class FakeRepository:
     def incremental_sensors(self, config):
         return self.incremental
 
-    def complete_sensor_window(self, sensor_id, through, synced_at):
+    def complete_sensor_window(self, sensor_id, through, synced_at, freshness_seconds):
         assert self.session.in_transaction()
         self.checkpoints.append((sensor_id, through, synced_at))
 
-    def upsert_measurements(self, records, source):
+    def upsert_measurements(self, records, source, now, freshness_seconds):
         self.measurements.extend(records)
         self.measurement_sources.append(source)
         return RepositoryWriteResult(

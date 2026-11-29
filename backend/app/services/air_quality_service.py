@@ -95,7 +95,7 @@ class AirQualityIngestionService:
         if job_type == "incremental":
             return self._sync_incremental(now)
 
-        discovery = self.discovery.discover(now=now)
+        discovery = self.discovery.discover(now=now, allow_partial=job_type == "discovery")
         selected = discovery.stations
         if job_type == "backfill" and station_limit is not None:
             selected = [item for item in selected if not item.station.is_mobile][:station_limit]
@@ -112,7 +112,9 @@ class AirQualityIngestionService:
 
         with self.session.begin():
             station_writes = self.repository.upsert_stations(stations, now)
-            sensor_writes = self.repository.upsert_sensors(sensors)
+            sensor_writes = self.repository.upsert_sensors(
+                sensors, now, self.config.air_quality_freshness_seconds
+            )
         result.stations_upserted = station_writes.records_upserted
         result.sensors_upserted = sensor_writes.records_upserted
 
@@ -147,7 +149,8 @@ class AirQualityIngestionService:
                     writes: RepositoryWriteResult = (
                         self.repository.upsert_measurements(
                             measurements,
-                            source=sensor.source,
+                            source=sensor.source, now=now,
+                            freshness_seconds=self.config.air_quality_freshness_seconds,
                         )
                     )
                 result.measurements_upserted += writes.records_upserted
@@ -198,8 +201,11 @@ class AirQualityIngestionService:
             now, result, window=(start, end),
         )
         with self.session.begin():
-            writes = self.repository.upsert_measurements(measurements, source="openaq")
-            self.repository.complete_sensor_window(sensor.id, end, now)
+            writes = self.repository.upsert_measurements(
+                measurements, source="openaq", now=now,
+                freshness_seconds=self.config.air_quality_freshness_seconds,
+            )
+            self.repository.complete_sensor_window(sensor.id, end, now, self.config.air_quality_freshness_seconds)
         result.measurements_upserted += writes.records_upserted
         result.measurements_skipped += len(measurements) - writes.records_upserted
         result.windows_completed += 1
@@ -210,7 +216,7 @@ class AirQualityIngestionService:
     ) -> None:
         if latest is None:
             result.sensors_missing += 1
-        elif now - latest > timedelta(seconds=self.config.air_quality_freshness_seconds):
+        elif latest > now or now - latest > timedelta(seconds=self.config.air_quality_freshness_seconds):
             result.sensors_stale += 1
 
     def _validated_measurements(

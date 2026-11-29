@@ -1,4 +1,5 @@
 import time
+import math
 from email.utils import parsedate_to_datetime
 from typing import Any
 
@@ -24,6 +25,8 @@ class BaseHTTPClient:
         api_key: str | None = None,
         api_key_header: str = "X-API-Key",
         transport: httpx.BaseTransport | None = None,
+        requests_per_minute: int | None = None,
+        reset_seconds_header: str | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
@@ -31,6 +34,12 @@ class BaseHTTPClient:
         self.backoff_seconds = backoff_seconds
         self.max_request_budget = max_request_budget
         self.requests_used = 0
+        if requests_per_minute is not None and requests_per_minute <= 0:
+            raise ValueError("requests_per_minute must be positive")
+        # Pacing is local to this synchronous client instance.
+        self.request_interval = 60 / requests_per_minute if requests_per_minute else 0
+        self.last_request_start: float | None = None
+        self.reset_seconds_header = reset_seconds_header
 
         headers = {"Accept": "application/json"}
         if api_key:
@@ -61,6 +70,11 @@ class BaseHTTPClient:
             raise RequestBudgetExceeded(
                 "External API request budget has been exhausted"
             )
+        if self.request_interval and self.last_request_start is not None:
+            delay = self.last_request_start + self.request_interval - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+        self.last_request_start = time.monotonic()
         self.requests_used += 1
 
     def _validate_origin(self, url: httpx.URL) -> None:
@@ -77,23 +91,27 @@ class BaseHTTPClient:
             )
 
     def _retry_delay(self, response: httpx.Response | None, attempt: int) -> float:
+        delays = []
         if response is not None:
             retry_after = response.headers.get("Retry-After")
             if retry_after:
                 try:
-                    return max(0, float(retry_after))
+                    seconds = float(retry_after)
+                    if math.isfinite(seconds) and seconds >= 0:
+                        delays.append(seconds)
                 except ValueError:
                     try:
                         retry_date = parsedate_to_datetime(retry_after)
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, OverflowError):
                         retry_date = None
-                    if retry_date is not None:
-                        return max(
-                            0,
-                            retry_date.timestamp() - time.time(),
-                        )
+                    if retry_date is not None and retry_date.tzinfo is not None:
+                        delays.append(max(0, retry_date.timestamp() - time.time()))
+            if response.status_code == 429 and self.reset_seconds_header:
+                reset = response.headers.get(self.reset_seconds_header, "").strip()
+                if reset.isascii() and reset.isdecimal():
+                    delays.append(float(reset))
 
-        return self.backoff_seconds * (2 ** attempt)
+        return max(delays) if delays else self.backoff_seconds * (2 ** attempt)
 
     def get(
         self,
@@ -141,7 +159,11 @@ class BaseHTTPClient:
                 )
                 if attempt >= self.max_retries:
                     break
-                time.sleep(self._retry_delay(response, attempt))
+                delay = self._retry_delay(response, attempt)
+                if delay > 120:
+                    raise RateLimitError("Rate-limit wait exceeds 120 seconds")
+                if self.requests_remaining:
+                    time.sleep(delay)
                 continue
 
             if response.status_code in (408, 500, 502, 503, 504):
@@ -151,7 +173,10 @@ class BaseHTTPClient:
                 )
                 if attempt >= self.max_retries:
                     break
-                time.sleep(self._retry_delay(response, attempt))
+                delay = self._retry_delay(response, attempt)
+                if delay > 120:
+                    break
+                time.sleep(delay)
                 continue
 
             if response.is_error:

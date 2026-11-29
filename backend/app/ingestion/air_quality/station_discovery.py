@@ -6,12 +6,16 @@ from pydantic import ValidationError
 
 from app.clients.openaq import AirQualityProvider
 from app.core.config import Settings, settings
-from app.core.exceptions import InvalidProviderResponse
+from app.core.exceptions import (
+    AuthenticationError, ExternalServiceError, InvalidProviderResponse,
+    RateLimitError, RequestBudgetExceeded,
+)
 from app.schemas.air_quality import SensorIngestion, StationIngestion
 
 
 @dataclass
 class DiscoveryStats:
+    station_errors: dict[int, str] = field(default_factory=dict)
     locations_seen: int = 0
     stations_discovered: int = 0
     stations_inactive: int = 0
@@ -53,6 +57,7 @@ class StationDiscoveryService:
         self,
         now: datetime | None = None,
         max_pages: int | None = None,
+        allow_partial: bool = False,
     ) -> DiscoveryResult:
         now = now or datetime.now(timezone.utc)
         if now.tzinfo is None or now.utcoffset() is None:
@@ -117,7 +122,19 @@ class StationDiscoveryService:
                 stats.stations_skipped_outside_region += 1
                 continue
 
-            raw_sensors = self.provider.fetch_sensors(location_id)
+            raw_sensors = location.get("sensors")
+            if not isinstance(raw_sensors, list) or not all(
+                self._complete_sensor(sensor) for sensor in raw_sensors
+            ):
+                try:
+                    raw_sensors = self.provider.fetch_sensors(location_id)
+                except ExternalServiceError as error:
+                    if not allow_partial:
+                        raise
+                    stats.station_errors[location_id] = type(error).__name__
+                    if isinstance(error, (RateLimitError, RequestBudgetExceeded, AuthenticationError)):
+                        break
+                    continue
             sensors = self._supported_sensors(
                 raw_sensors,
                 external_id,
@@ -239,6 +256,22 @@ class StationDiscoveryService:
                 stats.sensors_inactive += 1
 
         return sensors
+
+    @staticmethod
+    def _complete_sensor(sensor: Any) -> bool:
+        if not isinstance(sensor, dict):
+            return False
+        sensor_id = sensor.get("id")
+        parameter = sensor.get("parameter")
+        if type(sensor_id) is not int or sensor_id <= 0 or not isinstance(parameter, dict):
+            return False
+        for key in ("name", "units"):
+            if not isinstance(parameter.get(key), str) or not parameter[key].strip():
+                return False
+        try:
+            return StationDiscoveryService._last_measurement(sensor) is not None
+        except ValueError:
+            return False
 
     @staticmethod
     def _last_measurement(sensor: dict[str, Any]) -> datetime | None:

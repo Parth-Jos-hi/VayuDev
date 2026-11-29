@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.core.config import settings
+from app.core.exceptions import RateLimitError, RequestBudgetExceeded
 from app.ingestion.air_quality.station_discovery import StationDiscoveryService
 
 
@@ -52,6 +53,27 @@ class FakeProvider:
 def make_service(provider, **config_overrides):
     config = settings.model_copy(update=config_overrides)
     return StationDiscoveryService(provider, config)
+
+
+@pytest.mark.parametrize("error", [RateLimitError, RequestBudgetExceeded])
+def test_interrupted_discovery_keeps_only_finished_stations(error):
+    fresh = make_sensor(10, "pm25", last_seen=NOW.isoformat())
+    provider = FakeProvider([
+        make_location(id=1, sensors=[fresh]), make_location(id=2, sensors=[]),
+        make_location(id=3, sensors=[make_sensor(30, "pm25")]), make_location(id=4),
+    ], {})
+    calls = []
+    def fetch(location_id):
+        calls.append(location_id)
+        raise error()
+
+    provider.fetch_sensors = fetch
+    result = make_service(provider).discover(now=NOW, allow_partial=True)
+    assert calls == [3]
+    assert result.stats.station_errors == {3: error.__name__}
+    assert [item.station.external_id for item in result.stations] == ["1"]
+    assert result.stations[0].sensors[0].is_active
+    assert result.stats.stations_inactive == 0
 
 
 def test_discovers_station_and_only_supported_sensors():

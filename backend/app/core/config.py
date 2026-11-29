@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     openaq_retry_backoff_seconds: float = Field(default=1.0, ge=0)
     openaq_page_limit: int = Field(default=100, gt=0, le=1000)
     openaq_max_request_budget: int = Field(default=1000, gt=0)
+    openaq_requests_per_minute: int = Field(default=40, ge=1, le=60)
 
     # The default region is Delhi, but every boundary can be changed by
     # environment variables without changing application code.

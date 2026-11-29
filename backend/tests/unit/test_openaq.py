@@ -200,3 +200,17 @@ def test_api_key_is_required_for_real_client():
     with pytest.raises(AuthenticationError, match="API key is required"):
         OpenAQClient(config=config)
 
+
+def test_provider_configures_request_pacing():
+    from pydantic import SecretStr
+
+    config = settings.model_copy(update={
+        "openaq_api_key": SecretStr("test"), "openaq_requests_per_minute": 30,
+    })
+    provider = OpenAQClient(config=config)
+    try:
+        assert provider.http.request_interval == 2
+        assert provider.http.reset_seconds_header == "X-RateLimit-Reset"
+    finally:
+        provider.close()
+

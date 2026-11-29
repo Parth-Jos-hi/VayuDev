@@ -25,7 +25,8 @@ NOW = START + timedelta(hours=5)
 UNIT = "µg/m³"
 
 
-def test_openaq_to_database_and_api(db_session, monkeypatch):
+def test_openaq_to_database_and_api(air_quality_db_session, monkeypatch):
+    db_session = air_quality_db_session
     value = 42
     requests = []
 

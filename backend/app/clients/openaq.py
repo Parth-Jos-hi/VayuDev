@@ -68,6 +68,8 @@ class OpenAQClient:
             max_retries=config.openaq_max_retries,
             backoff_seconds=config.openaq_retry_backoff_seconds,
             max_request_budget=config.openaq_max_request_budget,
+            requests_per_minute=config.openaq_requests_per_minute,
+            reset_seconds_header="X-RateLimit-Reset",
             api_key=config.openaq_api_key.get_secret_value(),
             api_key_header="X-API-Key",
         )

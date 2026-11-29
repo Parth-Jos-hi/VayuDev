@@ -1,6 +1,6 @@
 from collections.abc import Hashable, Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from itertools import batched
 from typing import Callable, Literal, TypeVar
 from uuid import UUID
@@ -66,6 +66,12 @@ def _utc_timestamp(value: datetime | None) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("Timestamp must include timezone information")
     return value.astimezone(timezone.utc)
+
+
+def sensor_is_fresh(timestamp, now: datetime, freshness_seconds: int):
+    return func.coalesce(
+        timestamp.between(now - timedelta(seconds=freshness_seconds), now), False
+    )
 
 
 class AirQualityRepository:
@@ -143,10 +149,13 @@ class AirQualityRepository:
     def upsert_sensors(
         self,
         records: Iterable[SensorIngestion],
+        now: datetime | None = None,
+        freshness_seconds: int = settings.air_quality_freshness_seconds,
     ) -> RepositoryWriteResult:
         self._require_transaction()
         result = RepositoryWriteResult()
         table = AirQualitySensor.__table__
+        now = _utc_timestamp(now)
 
         for batch in batched(records, self.batch_size):
             result.records_received += len(batch)
@@ -164,7 +173,7 @@ class AirQualityRepository:
                     "external_id": record.external_id,
                     "pollutant": record.pollutant,
                     "original_unit": record.original_unit,
-                    "is_active": record.is_active,
+                    "is_active": False,
                 }
                 for record in unique
             ]
@@ -177,7 +186,7 @@ class AirQualityRepository:
                     "station_id": incoming.station_id,
                     "pollutant": incoming.pollutant,
                     "original_unit": incoming.original_unit,
-                    "is_active": incoming.is_active,
+                    "is_active": sensor_is_fresh(table.c.last_measurement_at, now, freshness_seconds),
                     "updated_at": func.now(),
                 },
             ).returning(table.c.id)
@@ -192,12 +201,15 @@ class AirQualityRepository:
         self,
         records: Iterable[MeasurementIngestion],
         source: DataSource,
+        now: datetime | None = None,
+        freshness_seconds: int = settings.air_quality_freshness_seconds,
     ) -> RepositoryWriteResult:
         self._require_transaction()
         self._validate_source(source)
 
         result = RepositoryWriteResult()
         table = AirQualityMeasurement.__table__
+        now = _utc_timestamp(now)
 
         for batch in batched(records, self.batch_size):
             result.records_received += len(batch)
@@ -256,7 +268,7 @@ class AirQualityRepository:
                 ).scalar_subquery()
                 self.session.execute(
                     update(sensor).where(sensor.c.id == sensor_id)
-                    .values(last_measurement_at=latest)
+                    .values(last_measurement_at=latest, is_active=sensor_is_fresh(latest, now, freshness_seconds))
                 )
 
         return result
@@ -280,12 +292,14 @@ class AirQualityRepository:
         return [IncrementalSensor(*row) for row in rows]
 
     def complete_sensor_window(
-        self, sensor_id: UUID, through: datetime, synced_at: datetime
+        self, sensor_id: UUID, through: datetime, synced_at: datetime,
+        freshness_seconds: int = settings.air_quality_freshness_seconds,
     ) -> None:
         self._require_transaction()
         sensor = AirQualitySensor.__table__
         self.session.execute(
             update(sensor).where(sensor.c.id == sensor_id).values(
+                is_active=sensor_is_fresh(sensor.c.last_measurement_at, synced_at, freshness_seconds),
                 synced_through=func.greatest(sensor.c.synced_through, through),
                 last_synced_at=func.greatest(sensor.c.last_synced_at, synced_at),
             )

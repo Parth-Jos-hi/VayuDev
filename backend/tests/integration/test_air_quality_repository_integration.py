@@ -62,8 +62,9 @@ def make_measurement(**overrides) -> MeasurementIngestion:
 
 
 def test_station_and_sensor_upserts_keep_identity_and_metadata(
-    db_session: Session,
+    air_quality_db_session: Session,
 ):
+    db_session = air_quality_db_session
     repository = AirQualityRepository(db_session)
     synced_at = datetime(2026, 11, 28, 8, tzinfo=timezone.utc)
 
@@ -125,6 +126,14 @@ def test_measurement_upsert_is_idempotent_and_updates_quality(
         )
         saved = db_session.execute(
             select(AirQualityMeasurement)
+            .join(AirQualityMeasurement.sensor)
+            .where(
+                AirQualitySensor.source == "openaq",
+                AirQualitySensor.external_id == first.sensor_external_id,
+                AirQualityMeasurement.period_start == first.period_start,
+                AirQualityMeasurement.period_end == first.period_end,
+                AirQualityMeasurement.aggregation_type == first.aggregation_type,
+            )
         ).scalar_one()
 
         assert result.records_received == 2
@@ -132,6 +141,33 @@ def test_measurement_upsert_is_idempotent_and_updates_quality(
         assert result.batches_executed == 1
         assert saved.value == 55
         assert saved.quality_status == "suspect"
+
+
+def test_activity_follows_stored_observations(air_quality_db_session):
+    db = air_quality_db_session
+    repo = AirQualityRepository(db)
+    reading = make_measurement()
+    end = reading.period_end
+    state = select(AirQualitySensor.last_measurement_at, AirQualitySensor.is_active)
+    with db.begin():
+        repo.upsert_stations([make_station()])
+        repo.upsert_sensors([make_sensor(is_active=True)], now=end)
+        assert db.execute(state).one() == (None, False)
+        repo.upsert_measurements([reading], "openaq", now=end - timedelta(seconds=1))
+        assert db.execute(state).one() == (end, False)
+        boundary = end + timedelta(hours=1)
+        repo.upsert_measurements([reading], "openaq", now=boundary)
+        older = make_measurement(period_start=end - timedelta(hours=2),
+                                 period_end=end - timedelta(hours=1))
+        repo.upsert_measurements([older], "openaq", now=boundary)
+        repo.upsert_sensors([make_sensor(last_measurement_at=None)], now=boundary)
+        assert db.execute(state).one() == (end, True)
+        sensor_id = db.scalar(select(AirQualitySensor.id))
+        later = boundary + timedelta(microseconds=1)
+        repo.complete_sensor_window(sensor_id, later, later)
+        assert db.execute(state).one() == (end, False)
+        repo.upsert_measurements([make_measurement(quality_status="rejected")], "openaq", now=end)
+        assert db.execute(state).one() == (older.period_end, True)
 
 
 def test_sensor_upsert_rejects_an_unknown_station(db_session: Session):

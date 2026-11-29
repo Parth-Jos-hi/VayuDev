@@ -10,6 +10,7 @@ from app.db.models.air_quality import (
     AirQualitySensor as Sensor,
     AirQualityStation as Station,
 )
+from app.db.repositories.air_quality import sensor_is_fresh
 from app.db.repositories.air_quality_reads import AirQualityReads
 from app.schemas.air_quality import AirQualityPage
 from app.services.air_quality_reads import station_coverage
@@ -29,10 +30,11 @@ def build_report(session: Session, config: Settings, page: AirQualityPage) -> di
         Measurement.period_start >= start,
         Measurement.period_end <= end,
     )
+    active = sensor_is_fresh(Sensor.last_measurement_at, now, config.air_quality_freshness_seconds)
     observed = func.count(distinct(Measurement.period_start))
     gaps = session.execute(
         select(Sensor.id, Sensor.station_id, Sensor.pollutant, observed.label("observed_hours"))
-        .outerjoin(hourly).where(Sensor.is_active.is_(True))
+        .outerjoin(hourly).where(active)
         .group_by(Sensor.id).having(observed < expected)
         .order_by(Sensor.id).limit(page.limit).offset(page.offset)
     ).mappings()
@@ -46,7 +48,7 @@ def build_report(session: Session, config: Settings, page: AirQualityPage) -> di
     return {
         "stations": session.scalar(select(func.count()).select_from(Station)),
         "active_sensors": session.scalar(
-            select(func.count()).select_from(Sensor).where(Sensor.is_active.is_(True))
+            select(func.count()).select_from(Sensor).where(active)
         ),
         "measurements": session.scalar(select(func.count()).select_from(Measurement)),
         "pollutants": list(session.scalars(select(Sensor.pollutant).distinct().order_by(Sensor.pollutant))),

@@ -49,6 +49,42 @@ def test_successful_get_and_api_key_header(client_factory):
     assert client.requests_used == 1
 
 
+def test_request_starts_are_spaced_including_retries(client_factory, monkeypatch):
+    clock = [10.0]
+    starts = []
+    def sleep(seconds):
+        clock[0] += seconds
+
+    def handler(request):
+        starts.append(clock[0])
+        return httpx.Response(429 if len(starts) == 1 else 200, json={})
+
+    monkeypatch.setattr(http_client.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(http_client.time, "sleep", sleep)
+    client = client_factory(handler, requests_per_minute=40, max_request_budget=3)
+    client.get("/")
+    client.get("/")
+    with pytest.raises(RequestBudgetExceeded):
+        client.get("/")
+    assert starts == [10, 11.5, 13]
+
+
+@pytest.mark.parametrize(("reset", "retry", "delay"), [
+    ("6", "2", 6), ("2", "6", 6), ("bad", "bad", 1), ("121", "1", None),
+])
+def test_reset_and_retry_after(client_factory, monkeypatch, reset, retry, delay):
+    sleeps = []
+    monkeypatch.setattr(http_client.time, "sleep", sleeps.append)
+    client = client_factory(
+        lambda request: httpx.Response(429, headers={"X-RateLimit-Reset": reset, "Retry-After": retry}),
+        reset_seconds_header="X-RateLimit-Reset", max_retries=1, backoff_seconds=1,
+    )
+    with pytest.raises(RateLimitError):
+        client.get("/")
+    assert sleeps == ([] if delay is None else [delay])
+    assert client.requests_used == (1 if delay is None else 2)
+
+
 def test_request_timeout_is_retried(client_factory):
     calls = 0
 
