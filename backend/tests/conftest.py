@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models.air_quality import (
     AirQualityStation, AirQualitySensor, AirQualityMeasurement, AirQualityIngestionRun,
 )
+from app.db.models.venues import Venue
 from app.db.session import engine
 
 
@@ -52,3 +53,10 @@ def air_quality_db_session(db_session: Session) -> Session:
         for model in (AirQualityStation, AirQualitySensor, AirQualityMeasurement, AirQualityIngestionRun):
             model.__table__.create(connection)
     return db_session
+
+
+@pytest.fixture
+def geospatial_db_session(air_quality_db_session: Session) -> Session:
+    with air_quality_db_session.begin():
+        Venue.__table__.create(air_quality_db_session.connection())
+    return air_quality_db_session

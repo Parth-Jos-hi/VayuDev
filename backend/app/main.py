@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.api.auth import router as auth_router
 from app.api.air_quality import router as air_quality_router
+from app.api.venues import router as venue_router
 app = FastAPI(
     title=settings.name,
     description="VayuDev Air Quality Monitoring and Recommendation API",
@@ -10,6 +11,7 @@ app = FastAPI(
 app.include_router(auth_router,
             prefix = "/api/v1")
 app.include_router(air_quality_router, prefix="/api/v1")
+app.include_router(venue_router, prefix="/api/v1")
 
 @app.get("/api/v1/health")
 def root():

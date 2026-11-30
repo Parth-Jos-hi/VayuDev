@@ -19,7 +19,8 @@ from app.schemas.air_quality import (
     SensorResponse,
     StationResponse,
 )
-from app.services.air_quality_reads import require_station, station_coverage
+from app.schemas.geospatial import NearbyStationQuery, StationContext
+from app.services.air_quality_reads import nearby_stations, require_station, station_coverage
 
 
 router = APIRouter(
@@ -48,6 +49,14 @@ Station = Annotated[AirQualityStation, Depends(get_station)]
 @router.get("/stations", response_model=list[StationResponse])
 def list_stations(repository: Repository, page: Page):
     return repository.stations(page)
+
+
+@router.get("/stations/nearby", response_model=list[StationContext])
+def list_nearby_stations(
+    repository: Repository, filters: Annotated[NearbyStationQuery, Query()],
+):
+    """Discover fixed monitoring stations ordered by distance."""
+    return nearby_stations(repository, filters)
 
 
 @router.get("/stations/{station_id}", response_model=StationResponse)

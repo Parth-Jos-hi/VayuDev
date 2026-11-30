@@ -65,6 +65,16 @@ class Settings(BaseSettings):
         default_factory=lambda: DEFAULT_AIR_QUALITY_HIGH_CONCENTRATION_LIMITS.copy()
     )
 
+    geospatial_venue_radius_m: int = Field(default=5000, gt=0)
+    geospatial_max_venue_radius_m: int = Field(default=25000, gt=0)
+    geospatial_station_radius_m: int = Field(default=10000, gt=0)
+    geospatial_max_station_radius_m: int = Field(default=30000, gt=0)
+    geospatial_page_size: int = Field(default=20, gt=0)
+    geospatial_max_page_size: int = Field(default=100, gt=0)
+    geospatial_max_offset: int = Field(default=10000, ge=0)
+    geospatial_stations_per_venue: int = Field(default=3, gt=0)
+    geospatial_max_stations_per_venue: int = Field(default=10, gt=0)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -136,6 +146,18 @@ class Settings(BaseSettings):
                 "High concentration limits must be finite and nonnegative"
             )
         return limits
+
+    @model_validator(mode="after")
+    def validate_geospatial_limits(self) -> "Settings":
+        for field, maximum in (
+            ("geospatial_venue_radius_m", "geospatial_max_venue_radius_m"),
+            ("geospatial_station_radius_m", "geospatial_max_station_radius_m"),
+            ("geospatial_page_size", "geospatial_max_page_size"),
+            ("geospatial_stations_per_venue", "geospatial_max_stations_per_venue"),
+        ):
+            if getattr(self, field) > getattr(self, maximum):
+                raise ValueError(f"{field.upper()} cannot exceed {maximum.upper()}")
+        return self
 
     @model_validator(mode="after")
     def validate_study_region_and_dates(self) -> "Settings":
