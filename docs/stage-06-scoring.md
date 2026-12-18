@@ -108,7 +108,7 @@ The results cover two historical windows and shared monitoring networks. They me
 
 ## Verification log
 
-The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported that all Stage 6.11.6 ranking and Stage 6.11.7 orchestration cases passed. The expanded Stage 6.11.8 integration module awaits its terminal result.
+The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported passing results for Stage 6.11.6 ranking, Stage 6.11.7 orchestration, and Stage 6.11.8 PostgreSQL and PostGIS integration. The expanded Stage 6.11.9 API module awaits its terminal result.
 
 Use the project virtual environment from `backend/`. The process-local `DEBUG=false` override handles an inherited `DEBUG=release` value.
 
