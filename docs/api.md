@@ -77,7 +77,7 @@ The station AQI status is `numeric`, `category_only`, `unresolved` or `insuffici
 | `insufficient_evidence` | Eligible venues exist and lack enough fresh PM₂.₅ evidence for ranking. |
 | `no_eligible_venues` | No venues inside the search match the eligibility rules. |
 
-Evidence and eligibility outcomes return `200`. Unknown station or venue UUIDs return `404`. Malformed query values or UUIDs return `422`. Missing or invalid bearer credentials return `401`. Swagger UI is served at `/docs` and the schema is at `/openapi.json`.
+Evidence and eligibility outcomes return `200`. Unknown station or venue UUIDs return `404`. Malformed query values or UUIDs return `422`. Missing or invalid bearer credentials return `401`. Swagger UI is served at `/docs` and the schema is at `/openapi.json`. See the [live API checklist](stage-06-scoring.md#stage-612-live-api-checklist) for sample requests and verified responses.
 
 ```powershell
 $base = 'http://localhost:8000/api/v1'

@@ -108,7 +108,7 @@ The results cover two historical windows and shared monitoring networks. They me
 
 ## Verification log
 
-The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported passing results for Stage 6.11.6 ranking, Stage 6.11.7 orchestration, Stage 6.11.8 PostgreSQL and PostGIS integration, and Stage 6.11.9 API contracts. Stage 6.11.10 collected 823 backend tests. The full run awaits its terminal result.
+The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported passing results for ranking, orchestration, integration, API contracts and the full Stage 6.11.10 regression suite. Pytest collected 823 tests on this revision. Stage 6.12 verified all three routes through Swagger and completed the live checklist below.
 
 Use the project virtual environment from `backend/`. The process-local `DEBUG=false` override handles an inherited `DEBUG=release` value.
 
@@ -138,3 +138,37 @@ All three endpoints returned HTTP 200 when executed through Swagger UI in a head
 | Nehru Nagar, 5 km, same historical instant | 307 eligible venues. Two scored provisional candidates were returned with `limit=2`. |
 
 The isolated PostGIS fixtures also exercised a populated verified ranking, numeric overall AQI, and deterministic ties. See the [authenticated request examples](api.md#air-quality-scoring-and-venue-recommendations).
+
+## Stage 6.12 live API checklist
+
+Verified on 18 December 2026 against the development database in read-only transactions. Scripted browser interactions executed all three scoring routes through Swagger UI. The detailed checklist used HTTP requests against the same app. Both used the bearer-token verification dependency with an ephemeral ES256 key and a local JWKS cache.
+
+The endpoints are relative to `/api/v1`. Historical requests use `as_of=2026-11-29T07:35:00Z` unless specified. Current-data requests use `as_of=2026-12-18T02:45:18.697Z`. The historical Nehru Nagar search uses `latitude=28.56789`, `longitude=77.250515`, `radius_m=5000` and `station_radius_m=5000`. Venue score requests omit the venue search radius.
+
+| Database record | UUID |
+| --- | --- |
+| Nehru Nagar, Delhi - DPCC station | `8f9f1cfa-2d88-4b3b-8609-115876acfd43` |
+| Mandir Marg, Delhi - DPCC station | `bd5b3c61-0896-4305-88fb-2c172844705a` |
+| School Library | `de6c4a05-9e65-46a1-9633-18ab14c250eb` |
+| Jayprakash Infotech | `d1d9ecb0-2240-46a9-a2d3-7e58eddc2eee` |
+| First provisional venue in the historical replay | `0d6245dc-74b1-42b5-84ea-e08a72b107d8` |
+
+| # | GET endpoint | Request parameters | Expected HTTP | Response inspected | Result |
+| ---: | --- | --- | ---: | --- | --- |
+| 1 | `/air-quality/stations/{id}/aqi` | Nehru Nagar station, historical time | 200 | PM₂.₅ in `averages` is available with at least 16 hours covered. `aqi.status=insufficient_data` and `aqi.index=null`. | Pass |
+| 2 | `/air-quality/stations/{id}/aqi` | Nehru Nagar station, `as_of=2026-11-29T20:00:00Z` | 200 | Stale PM₂.₅ retains `latest_observation_at`. Overall AQI index is null. | Pass |
+| 3 | `/air-quality/stations/{id}/aqi` | Mandir Marg station, captured current time | 200 | PM₂.₅ status is missing and concentration and overall AQI index are null. | Pass |
+| 4 | `/venues/{id}/score` | School Library, `latitude=28.5851988`, `longitude=77.1539977`, historical time | 200 | `eligibility.status=excluded`, reason `restricted_access`, and null score. | Pass |
+| 5 | `/venues/{id}/score` | Jayprakash Infotech, `latitude=28.6094967`, `longitude=77.2116967`, historical time | 200 | `eligibility.status=provisional` with `verification_pending` and `access_classification_unknown`. | Pass |
+| 6 | `/recommendations` | `latitude=28.6139`, `longitude=77.2090`, `radius_m=5000`, `limit=2`, captured current time | 200 | `status=insufficient_evidence`, empty ranked groups and `unscored_count=255`. | Pass |
+| 7 | `/recommendations` | Historical Nehru Nagar search, `limit=1` | 200 | `status=provisional_only` with a maximum of one result per group. | Pass |
+| 8 | `/recommendations` | Same search, `limit=3` | 200 | The provisional group expands and the first result matches the `limit=1` response. | Pass |
+| 9 | `/recommendations` | Repeat the historical search with `limit=1` | 200 | Venue IDs, ranks and scores match the first run. | Pass |
+| 10 | `/venues/{id}/score` | First provisional venue, Nehru Nagar coordinates, historical time, `station_radius_m=5000` | 200 | Score and environmental factor match the ranked result. Confidence factors and outdoor limitations are present. | Pass |
+| 11 | `/recommendations` | `latitude=0`, `longitude=0`, `radius_m=100`, historical time | 200 | `status=no_eligible_venues`, zero eligible venues and all result groups empty. | Pass |
+| 12 | `/recommendations` | Nehru Nagar coordinates, historical time, `limit=0` | 422 | Validation detail identifies `limit`. | Pass |
+| 13 | `/venues/not-a-uuid/score` | Nehru Nagar coordinates, historical time | 422 | Validation detail identifies `venue_id`. | Pass |
+| 14 | `/air-quality/stations/00000000-0000-0000-0000-000000000000/aqi` | Historical time | 404 | Error detail identifies the missing station. | Pass |
+| 15 | `/recommendations` | Nehru Nagar coordinates, historical time, with no bearer token | 401 | Endpoint requires authentication. | Pass |
+
+The development database had valid raw or hourly readings for at most two pollutants per fixed station, so the live station checks exercised incomplete AQI. A controlled PostgreSQL integration case verified numeric overall AQI from three eligible pollutants. The upper-range eight-hour ozone and open-ended Severe policies remain documented under [implementation decisions](#implementation-decisions).
