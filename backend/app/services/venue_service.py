@@ -12,7 +12,14 @@ from app.schemas.geospatial import (
     Availability, Coordinates, NearbyVenue, NearbyVenueQuery, StationContext,
     VenueAirQualityContext, VenueAirQualityQuery,
 )
-from app.services.air_quality_reads import geospatial_observation, pollutant_coverage, station_context
+from app.schemas.scoring import MeasurementWindow, VenueEnvironment
+from app.services.air_quality_reads import (
+    geospatial_observation, pollutant_coverage, scoring_station_averages, station_context,
+)
+from app.services.scoring.aggregation import POLLUTANTS
+from app.services.scoring.aqi import overall_aqi, pollutant_sub_index
+from app.services.scoring.confidence import environmental_confidence
+from app.services.scoring.spatial_estimation import StationMatch, estimate_pollutant, station_groups
 
 
 def select_context_stations(stations: list[StationContext], limit: int) -> list[StationContext]:
@@ -123,3 +130,45 @@ def venue_air_quality(
     if point.latitude is not None and point.longitude is not None:
         coordinates = Coordinates(latitude=point.latitude, longitude=point.longitude)
     return venue_contexts(air_quality_reads, {venue_id: coordinates}, filters)[venue_id]
+
+
+def venue_environments(
+    repository: AirQualityReads, venue_ids: list[UUID], radius_m: int,
+    horizon: MeasurementWindow, as_of: datetime,
+) -> dict[UUID, VenueEnvironment]:
+    matches_by_venue = defaultdict(list)
+    station_ids = set()
+    for venue_id, station_id, source, distance in repository.scoring_station_matches(venue_ids, radius_m):
+        matches_by_venue[venue_id].append(StationMatch(station_id, source, distance))
+        station_ids.add(station_id)
+    colocated_pairs = repository.colocated_station_pairs(
+        station_ids, settings.scoring_station_colocation_m,
+    )
+    averages = scoring_station_averages(repository, station_ids, horizon, as_of)
+    contexts = {}
+    for venue_id in venue_ids:
+        matches = matches_by_venue[venue_id]
+        nearby_ids = {match.station_id for match in matches}
+        groups = station_groups(
+            nearby_ids, ((left, right) for left, right in colocated_pairs
+                         if left in nearby_ids and right in nearby_ids),
+        )
+        estimates = [
+            estimate_pollutant(pollutant, matches, averages, groups, settings)
+            for pollutant in POLLUTANTS
+        ]
+        limitations = [
+            "Nearby fixed monitors provide estimates of outdoor conditions around the venue.",
+            "Indoor air quality, opening hours and on-site conditions require separate evidence.",
+        ]
+        if not matches:
+            limitations.append("No fixed monitoring station was found within the station radius.")
+        contexts[venue_id] = VenueEnvironment(
+            horizon=horizon, station_radius_m=radius_m, estimates=estimates,
+            confidence=environmental_confidence(estimates, as_of, radius_m, settings),
+            aqi=overall_aqi(
+                pollutant_sub_index(item.pollutant, item.concentration, item.status) for item in estimates
+            ),
+            limitations=limitations,
+        )
+    return contexts

@@ -20,7 +20,8 @@ from app.schemas.air_quality import (
     StationResponse,
 )
 from app.schemas.geospatial import NearbyStationQuery, StationContext
-from app.services.air_quality_reads import nearby_stations, require_station, station_coverage
+from app.schemas.scoring import AQIQuery, StationAQIResponse
+from app.services.air_quality_reads import nearby_stations, require_station, station_aqi, station_coverage
 
 
 router = APIRouter(
@@ -62,6 +63,14 @@ def list_nearby_stations(
 @router.get("/stations/{station_id}", response_model=StationResponse)
 def station_detail(station: Station):
     return station
+
+
+@router.get("/stations/{station_id}/aqi", response_model=StationAQIResponse)
+def get_station_aqi(
+    station_id: UUID, repository: Repository, filters: Annotated[AQIQuery, Query()],
+):
+    """Calculate a station AQI from completed historical measurement windows."""
+    return station_aqi(repository, get_station(station_id, repository), filters.as_of)
 
 
 @router.get("/stations/{station_id}/sensors", response_model=list[SensorResponse])

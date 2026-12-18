@@ -12,6 +12,11 @@ from app.schemas.air_quality import (
     AirQualityPage, FreshnessCoverageResponse, LatestObservationResponse, Pollutant,
 )
 from app.schemas.geospatial import Availability, GeospatialObservation, NearbyStationQuery, StationContext
+from app.schemas.scoring import MeasurementWindow, StationAQIResponse
+from app.services.scoring.aggregation import (
+    POLLUTANTS, AggregatedPollutant, Observation, aggregate_pollutant, analytical_horizon,
+)
+from app.services.scoring.aqi import overall_aqi, pollutant_sub_index
 
 
 def require_station(repository: AirQualityReads, station_id: UUID) -> AirQualityStation:
@@ -42,6 +47,53 @@ def station_coverage(
             measurement_count=count,
         ))
     return coverage
+
+
+def scoring_station_averages(
+    repository: AirQualityReads, station_ids: set[UUID],
+    horizon: MeasurementWindow, as_of: datetime,
+) -> dict[UUID, dict[Pollutant, AggregatedPollutant]]:
+    observations = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for row in repository.scoring_history(station_ids, horizon.start, horizon.end):
+        observations[row.station_id][row.pollutant][row.sensor_id].append(Observation(
+            row.value, row.unit, row.period_start, row.period_end,
+            row.aggregation_type, row.quality_status,
+        ))
+    previous = defaultdict(lambda: defaultdict(dict))
+    # A single earlier observation per sensor distinguishes old feeds from
+    # absent evidence without loading an unbounded history into memory.
+    incomplete = {
+        station_id for station_id in station_ids
+        if any(pollutant not in observations[station_id] for pollutant in POLLUTANTS)
+    }
+    for row in repository.last_scoring_observations_before(incomplete, horizon.start):
+        previous[row.station_id][row.pollutant][row.sensor_id] = row.period_end
+    return {
+        station_id: {
+            pollutant: aggregate_pollutant(
+                pollutant, observations[station_id][pollutant], previous[station_id][pollutant],
+                horizon, as_of, settings,
+            )
+            for pollutant in POLLUTANTS
+        }
+        for station_id in station_ids
+    }
+
+
+def station_aqi(
+    repository: AirQualityReads, station: AirQualityStation, as_of: datetime | None = None,
+) -> StationAQIResponse:
+    as_of = as_of or datetime.now(timezone.utc)
+    horizon = analytical_horizon(as_of)
+    as_of = as_of.astimezone(timezone.utc)
+    values = scoring_station_averages(repository, {station.id}, horizon, as_of)[station.id]
+    averages = [values[pollutant].average for pollutant in POLLUTANTS]
+    return StationAQIResponse(
+        station_id=station.id, source=station.source, as_of=as_of, horizon=horizon,
+        averages=averages, aqi=overall_aqi(
+            pollutant_sub_index(item.pollutant, item.concentration, item.status) for item in averages
+        ),
+    )
 
 
 def geospatial_observation(row: Row, now: datetime) -> GeospatialObservation:

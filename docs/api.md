@@ -55,3 +55,41 @@ if ($venues.Count -gt 0) {
     Invoke-RestMethod -Headers $headers -Uri "$base/venues/$($venues[0].id)/air-quality"
 }
 ```
+
+## Air quality scoring and venue recommendations
+
+Use the existing Supabase bearer token. Venue requests take the user's origin as WGS84 decimal degrees. Distances and radii use metres. Each request evaluates one UTC reference time. Omit `as_of` to use request time or supply an ISO 8601 timestamp with a timezone offset to reconstruct outdoor conditions from stored measurement periods. The venue metadata reflects the current records.
+
+| GET path under `/api/v1` | Query parameters | Response |
+| --- | --- | --- |
+| `/air-quality/stations/{station_id}/aqi` | `as_of` | Station source, analytical horizon, pollutant averages and coverage, and the AQI result. |
+| `/venues/{venue_id}/score` | `latitude`, `longitude`, `station_radius_m`, `as_of` | Access eligibility, outdoor estimates with station evidence, confidence, individual score components and explanations. |
+| `/recommendations` | `latitude`, `longitude`, `radius_m`, `station_radius_m`, `category`, `limit`, `as_of` | Ranked verified venues, ranked provisional candidates and eligible unscored candidates, with counts before limiting. |
+
+The default venue search radius, station radius and distance scale are each 5,000 m. The recommendation limit defaults to ten per returned group. Configure these defaults in [the example environment file](../backend/.env.example). Ranking evaluates every eligible venue inside the radius before applying any output limit. Within either ranked group, results sort by suitability descending, straight-line distance ascending, and UUID ascending.
+
+The station AQI status is `numeric`, `category_only`, `unresolved` or `insufficient_data`. The latter three carry a null numeric index. Pollutant estimates distinguish `available`, `stale`, `insufficient_coverage` and `missing`. A score requires fresh 24-hour PM₂.₅ evidence with sufficient coverage. The venue AQI object represents an estimate based on nearby outdoor monitors. See the [methodology and confidence factors](stage-06-scoring.md#implementation-decisions).
+
+| Recommendation status | Meaning |
+| --- | --- |
+| `available` | At least one verified venue qualifies for a score. |
+| `provisional_only` | Scored venues have unconfirmed public access, pending verification or access conditions. |
+| `insufficient_evidence` | Eligible venues exist and lack enough fresh PM₂.₅ evidence for ranking. |
+| `no_eligible_venues` | No venues inside the search match the eligibility rules. |
+
+Evidence and eligibility outcomes return `200`. Unknown station or venue UUIDs return `404`. Malformed query values or UUIDs return `422`. Missing or invalid bearer credentials return `401`. Swagger UI is served at `/docs` and the schema is at `/openapi.json`.
+
+```powershell
+$base = 'http://localhost:8000/api/v1'
+$headers = @{ Authorization = "Bearer $env:VAYUDEV_ACCESS_TOKEN" }
+$origin = 'latitude=28.6139&longitude=77.2090'
+$stations = Invoke-RestMethod -Headers $headers -Uri "$base/air-quality/stations/nearby?${origin}&limit=1"
+$venues = Invoke-RestMethod -Headers $headers -Uri "$base/venues/nearby?${origin}&limit=1"
+if ($stations.Count -gt 0) {
+    Invoke-RestMethod -Headers $headers -Uri "$base/air-quality/stations/$($stations[0].id)/aqi"
+}
+if ($venues.Count -gt 0) {
+    Invoke-RestMethod -Headers $headers -Uri "$base/venues/$($venues[0].id)/score?$origin"
+}
+Invoke-RestMethod -Headers $headers -Uri "$base/recommendations?${origin}&limit=5"
+```

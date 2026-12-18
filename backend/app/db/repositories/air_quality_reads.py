@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import Row, Select, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Row, Select, case, func, select, true
+from sqlalchemy.orm import Session, aliased
 
 from app.db.models.air_quality import (
     AirQualityMeasurement as Measurement,
@@ -157,6 +157,82 @@ class AirQualityReads:
             query.order_by(Measurement.period_start, Measurement.id)
             .limit(filters.limit).offset(filters.offset)
         ))
+
+    def scoring_history(
+        self, station_ids: set[UUID], start: datetime, end: datetime,
+    ) -> list[Row]:
+        if not station_ids:
+            return []
+        query = select(
+            Sensor.station_id, Sensor.pollutant, Measurement.sensor_id,
+            Measurement.value, Measurement.unit, Measurement.period_start,
+            Measurement.period_end, Measurement.aggregation_type, Measurement.quality_status,
+        ).select_from(Sensor).join(Sensor.measurements).where(
+            Sensor.station_id.in_(station_ids),
+            Measurement.aggregation_type.in_(("hourly", "raw")),
+            Measurement.period_end > start,
+            Measurement.period_end <= end,
+            Measurement.period_end > Measurement.period_start,
+            Measurement.period_start >= start - timedelta(hours=1),
+            Measurement.period_start < end,
+        )
+        return list(self.session.execute(query))
+
+    def last_scoring_observations_before(
+        self, station_ids: set[UUID], before: datetime,
+    ) -> list[Row]:
+        if not station_ids:
+            return []
+        hour = timedelta(hours=1)
+        expected_unit = case((Sensor.pollutant == "co", "mg/m3"), else_="ug/m3")
+        normalized_unit = func.translate(func.lower(Measurement.unit), "μµ³^ ", "uu3")
+        eligible = (
+            Measurement.sensor_id == Sensor.id,
+            Measurement.quality_status == "valid",
+            Measurement.aggregation_type.in_(("hourly", "raw")),
+            Measurement.period_start < before,
+            Measurement.period_end <= before,
+            Measurement.period_end > Measurement.period_start,
+            Measurement.period_end <= Measurement.period_start + hour,
+            Measurement.value >= 0,
+            Measurement.value < float("inf"),
+            normalized_unit == expected_unit,
+        )
+        latest_start = select(Measurement.period_start).where(*eligible).order_by(
+            Measurement.period_start.desc(),
+        ).limit(1).correlate(Sensor).scalar_subquery()
+        # A raw observation can start later than an hourly reading yet end
+        # earlier. The one-hour cap bounds the search for the latest end.
+        previous = select(Measurement.period_end).where(
+            *eligible, Measurement.period_start >= latest_start - hour,
+        ).order_by(Measurement.period_end.desc(), Measurement.id).limit(1)
+        previous = previous.correlate(Sensor).lateral()
+        query = select(
+            Sensor.station_id, Sensor.pollutant, Sensor.id.label("sensor_id"),
+            previous.c.period_end,
+        ).select_from(Sensor).join(previous, true()).where(
+            Sensor.station_id.in_(station_ids),
+        )
+        return list(self.session.execute(query))
+
+    def scoring_station_matches(self, venue_ids: list[UUID], radius_m: int) -> list[Row]:
+        if not venue_ids:
+            return []
+        distance = func.ST_Distance(Venue.location, Station.location).label("distance_m")
+        query = select(Venue.id.label("venue_id"), Station.id, Station.source, distance).select_from(Venue).join(
+            Station, func.ST_DWithin(Station.location, Venue.location, radius_m),
+        ).where(Venue.id.in_(venue_ids), ~Station.is_mobile)
+        return list(self.session.execute(query.order_by(Venue.id, distance, Station.id)))
+
+    def colocated_station_pairs(self, station_ids: set[UUID], tolerance_m: float) -> list[tuple[UUID, UUID]]:
+        if len(station_ids) < 2:
+            return []
+        other = aliased(Station)
+        query = select(Station.id, other.id).select_from(Station).join(
+            other, (Station.id < other.id)
+            & func.ST_DWithin(Station.location, other.location, tolerance_m),
+        ).where(Station.id.in_(station_ids), other.id.in_(station_ids))
+        return [(left, right) for left, right in self.session.execute(query)]
 
     def coverage(self, page: AirQualityPage, now: datetime):
         stations = (

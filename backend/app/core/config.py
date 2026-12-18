@@ -2,7 +2,7 @@ from datetime import date
 import math
 from typing import Annotated
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import BeforeValidator, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -17,6 +17,21 @@ DEFAULT_AIR_QUALITY_HIGH_CONCENTRATION_LIMITS = {
     "pb": 30.0,
 }
 MAX_INGESTION_BATCH_SIZE = 1000
+
+
+def reject_scoring_boolean(value: object) -> object:
+    if isinstance(value, bool):
+        raise ValueError("Expected a number")
+    return value
+
+
+ScoringInteger = Annotated[int, BeforeValidator(reject_scoring_boolean)]
+ScoringFraction = Annotated[
+    float, BeforeValidator(reject_scoring_boolean), Field(ge=0, le=1, allow_inf_nan=False)
+]
+ScoringPositive = Annotated[
+    float, BeforeValidator(reject_scoring_boolean), Field(gt=0, allow_inf_nan=False)
+]
 
 
 class Settings(BaseSettings):
@@ -74,6 +89,29 @@ class Settings(BaseSettings):
     geospatial_max_offset: int = Field(default=10000, ge=0)
     geospatial_stations_per_venue: int = Field(default=3, gt=0)
     geospatial_max_stations_per_venue: int = Field(default=10, gt=0)
+
+    scoring_station_radius_m: ScoringInteger | None = Field(default=None, gt=0)
+    scoring_recommendation_limit: ScoringInteger | None = Field(default=None, gt=0)
+    scoring_distance_scale_m: ScoringInteger = Field(default=5000, gt=0)
+    scoring_eight_hour_coverage: ScoringFraction = Field(default=0.75, gt=0)
+    scoring_min_period_overlap: ScoringFraction = Field(default=0.5, gt=0)
+    scoring_station_colocation_m: ScoringPositive = 100
+    scoring_idw_power: ScoringPositive = Field(default=2, le=10)
+    scoring_medium_confidence: ScoringFraction = 0.5
+    scoring_high_confidence: ScoringFraction = 0.8
+    scoring_pm25_disagreement_ug_m3: ScoringPositive = 50
+    scoring_environment_weight: ScoringFraction = 0.50
+    scoring_distance_weight: ScoringFraction = 0.25
+    scoring_access_weight: ScoringFraction = 0.15
+    scoring_verification_weight: ScoringFraction = 0.10
+
+    @property
+    def default_scoring_station_radius_m(self) -> int:
+        return self.scoring_station_radius_m or min(5000, self.geospatial_max_station_radius_m)
+
+    @property
+    def default_scoring_recommendation_limit(self) -> int:
+        return self.scoring_recommendation_limit or min(10, self.geospatial_max_page_size)
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -157,6 +195,22 @@ class Settings(BaseSettings):
         ):
             if getattr(self, field) > getattr(self, maximum):
                 raise ValueError(f"{field.upper()} cannot exceed {maximum.upper()}")
+        return self
+
+    @model_validator(mode="after")
+    def validate_scoring(self) -> "Settings":
+        if self.default_scoring_station_radius_m > self.geospatial_max_station_radius_m:
+            raise ValueError("SCORING_STATION_RADIUS_M exceeds GEOSPATIAL_MAX_STATION_RADIUS_M")
+        if self.default_scoring_recommendation_limit > self.geospatial_max_page_size:
+            raise ValueError("SCORING_RECOMMENDATION_LIMIT exceeds GEOSPATIAL_MAX_PAGE_SIZE")
+        if not 0 < self.scoring_medium_confidence < self.scoring_high_confidence <= 1:
+            raise ValueError("Scoring confidence thresholds must increase within (0, 1]")
+        weights = (
+            self.scoring_environment_weight, self.scoring_distance_weight,
+            self.scoring_access_weight, self.scoring_verification_weight,
+        )
+        if not math.isclose(sum(weights), 1, rel_tol=0, abs_tol=1e-9):
+            raise ValueError("Scoring weights must sum to one")
         return self
 
     @model_validator(mode="after")
