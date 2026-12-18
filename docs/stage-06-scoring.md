@@ -108,13 +108,13 @@ The results cover two historical windows and shared monitoring networks. They me
 
 ## Verification log
 
-The sequential verification pass confirmed Stage 6.11.1 with 45 AQI tests passed in 0.20 seconds, Stage 6.11.2 with 12 temporal aggregation tests passed in 0.11 seconds, and Stage 6.11.3 with 11 spatial estimation tests passed in 0.10 seconds. The spatial run verified the correction to unavailable evidence ordering. Stage 6.11.4 has a dedicated confidence module awaiting its terminal result.
+The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported that all Stage 6.11.6 ranking and Stage 6.11.7 orchestration cases passed. The expanded Stage 6.11.8 integration module awaits its terminal result.
 
 Use the project virtual environment from `backend/`. The process-local `DEBUG=false` override handles an inherited `DEBUG=release` value.
 
 ```powershell
 $env:DEBUG = 'false'
-..\.venv\Scripts\python.exe -m pytest tests/unit/test_aqi.py tests/unit/test_air_quality_aggregation.py tests/unit/test_spatial_estimation.py tests/unit/test_confidence.py tests/unit/test_scoring_algorithms.py tests/api/test_scoring_api.py tests/integration/test_scoring.py -q
+..\.venv\Scripts\python.exe -m pytest tests/unit/test_aqi.py tests/unit/test_air_quality_aggregation.py tests/unit/test_spatial_estimation.py tests/unit/test_confidence.py tests/unit/test_venue_scoring.py tests/unit/test_recommendation_ranking.py tests/unit/test_recommendation_service.py tests/unit/test_scoring_algorithms.py tests/api/test_scoring_api.py tests/integration/test_scoring.py -q
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 

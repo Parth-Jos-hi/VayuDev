@@ -18,11 +18,15 @@ def rank_recommendations(
     source_by_venue = {}
     for item in scored:
         pm25 = next(estimate for estimate in item.environment.estimates if estimate.pollutant == "pm25")
-        source_by_venue[item.venue_id] = tuple(
+        sources = tuple(
             (evidence.station_id, evidence.average.sensor_id, evidence.average.window.start,
              evidence.average.window.end)
             for evidence in pm25.evidence if evidence.contributes_to_estimate
         )
+        if sources and item.components is not None:
+            factor = item.components.environment.factor
+            if factor is not None:
+                source_by_venue[item.venue_id] = (sources, factor)
     source_counts = Counter(source_by_venue.values())
 
     def ranked(status: EligibilityStatus) -> list[RankedRecommendation]:
@@ -30,7 +34,7 @@ def rank_recommendations(
         results = []
         for rank, item in enumerate(selected, start=1):
             explanations = item.explanations.copy()
-            if source_counts[source_by_venue[item.venue_id]] > 1:
+            if source_counts[source_by_venue.get(item.venue_id)] > 1:
                 explanations.append(
                     "Other candidates share this PM2.5 evidence and receive the same environmental factor."
                 )

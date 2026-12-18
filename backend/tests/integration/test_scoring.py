@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import event, select
+from sqlalchemy import event, select, text
 
 from app.core.config import settings
 from app.core.security.auth import get_current_user
@@ -19,6 +19,7 @@ from app.services.recommendation_service import recommend_venues
 
 
 ORIGIN = {"latitude": 28.6, "longitude": 77.2}
+AS_OF = datetime(2026, 11, 25, 10, 10, tzinfo=timezone.utc)
 
 
 def point(longitude):
@@ -54,8 +55,8 @@ def add_history(db, station_id, pollutant, value, latest, count=24, *, quality="
 @pytest.fixture
 def scoring_data(geospatial_db_session, monkeypatch):
     db = geospatial_db_session
-    end = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(hours=2)
-    as_of = end + timedelta(minutes=10)
+    as_of = AS_OF
+    end = as_of - timedelta(minutes=10)
     monkeypatch.setattr(settings, "air_quality_freshness_seconds", 3600)
     with db.begin():
         for venue_id, longitude, access, status, public in [
@@ -181,3 +182,78 @@ def test_historical_lookup_uses_latest_valid_end_across_overlapping_periods(geos
     previous = AirQualityReads(db).last_scoring_observations_before({station_id}, end + timedelta(hours=1))
     assert len(previous) == 1
     assert previous[0].period_end == end
+
+
+def test_batched_history_selects_only_requested_stations_and_completed_intervals(geospatial_db_session):
+    db = geospatial_db_session
+    start = AS_OF - timedelta(hours=24)
+    hour = timedelta(hours=1)
+    with db.begin():
+        first = add_station(db, 77.2)
+        second = add_station(db, 77.21)
+        unrelated = add_station(db, 77.22)
+        add_history(db, first, "pm25", 71, start, count=1)
+        add_history(db, second, "pm25", 30, AS_OF, count=1)
+        add_history(db, unrelated, "pm25", 77, AS_OF, count=1)
+        sensor = db.scalar(select(AirQualitySensor.id).where(AirQualitySensor.station_id == first))
+        for begin, end, kind, value in [
+            (start - hour / 2, start + hour / 2, "raw", 20),
+            (AS_OF - hour / 2, AS_OF + hour / 2, "raw", 72),
+            (AS_OF - hour, AS_OF, "daily", 73),
+            (AS_OF - hour / 2, AS_OF - hour / 2, "raw", 74),
+        ]:
+            db.add(AirQualityMeasurement(
+                sensor_id=sensor, value=value, unit="ug/m3", original_value=value, original_unit="ug/m3",
+                period_start=begin, period_end=end, aggregation_type=kind, quality_status="valid",
+            ))
+
+    repository = AirQualityReads(db)
+    rows = repository.scoring_history({first, second}, start, AS_OF)
+    assert {(row.station_id, row.value, row.period_start, row.period_end) for row in rows} == {
+        (first, 20, start - hour / 2, start + hour / 2),
+        (second, 30, AS_OF - hour, AS_OF),
+    }
+    assert len(rows) == 2
+    assert repository.scoring_history(set(), start, AS_OF) == []
+
+
+def test_postgis_station_matches_apply_each_venues_radius_and_exclude_mobile_monitors(geospatial_db_session):
+    db = geospatial_db_session
+    west, east = UUID(int=10), UUID(int=11)
+    with db.begin():
+        db.add_all([
+            Venue(id=west, category="library", location=point(77.2)),
+            Venue(id=east, category="library", location=point(77.205)),
+        ])
+        fixed_west = add_station(db, 77.2)
+        shared = add_station(db, 77.204)
+        fixed_east = add_station(db, 77.205)
+        add_station(db, 77.2, mobile=True)
+
+    rows = AirQualityReads(db).scoring_station_matches([east, west], radius_m=450)
+    assert [(venue_id, station_id) for venue_id, station_id, _, _ in rows] == [
+        (west, fixed_west), (west, shared), (east, fixed_east), (east, shared),
+    ]
+    assert rows[0].distance_m == rows[2].distance_m == 0
+    assert 0 < rows[3].distance_m < rows[1].distance_m < 450
+
+
+def test_scoring_schema_is_private_to_the_outer_test_transaction(geospatial_db_session):
+    db = geospatial_db_session
+    with db.begin():
+        connection = db.connection()
+        schema = db.scalar(text("SELECT current_schema()"))
+        assert schema.startswith("test_air_quality_")
+        table_schemas = db.execute(text("""
+            SELECT n.nspname
+            FROM unnest(ARRAY['venues', 'air_quality_stations', 'air_quality_sensors',
+                              'air_quality_measurements']) AS tables(name)
+            JOIN pg_class AS c ON c.oid = to_regclass(tables.name::text)
+            JOIN pg_namespace AS n ON n.oid = c.relnamespace
+        """)).scalars().all()
+        assert table_schemas == [schema] * 4
+        add_station(db, 77.2)
+
+    assert connection.in_transaction()
+    with connection.engine.connect() as observer:
+        assert observer.scalar(text("SELECT to_regnamespace(:name)"), {"name": schema}) is None
