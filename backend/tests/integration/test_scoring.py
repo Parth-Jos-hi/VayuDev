@@ -101,6 +101,12 @@ def test_recommendation_batches_evidence_and_ranks_before_limit(scoring_data):
     event.listen(db.bind, "before_cursor_execute", record)
     try:
         repository, air_quality = VenueReads(db), AirQualityReads(db)
+        narrow_params = params | {"radius_m": 200, "limit": 1}
+        narrow = recommend_venues(repository, air_quality, RecommendationQuery(**narrow_params))
+        assert narrow.eligible_count == 1
+        assert [item.venue_id.int for item in narrow.recommendations] == [1]
+        assert len(statements) == 4  # One station needs no co-location query.
+        statements.clear()
         one = recommend_venues(repository, air_quality, RecommendationQuery(**params, limit=1))
         assert len(statements) == 5
         statements.clear()

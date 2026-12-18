@@ -108,7 +108,7 @@ The results cover two historical windows and shared monitoring networks. They me
 
 ## Verification log
 
-The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported passing results for Stage 6.11.6 ranking, Stage 6.11.7 orchestration, and Stage 6.11.8 PostgreSQL and PostGIS integration. The expanded Stage 6.11.9 API module awaits its terminal result.
+The sequential verification pass confirmed 45 AQI tests, 12 temporal aggregation tests, 11 spatial estimation tests, 19 environmental confidence tests, and 25 venue scoring tests from terminal output. The developer also reported passing results for Stage 6.11.6 ranking, Stage 6.11.7 orchestration, Stage 6.11.8 PostgreSQL and PostGIS integration, and Stage 6.11.9 API contracts. Stage 6.11.10 collected 823 backend tests. The full run awaits its terminal result.
 
 Use the project virtual environment from `backend/`. The process-local `DEBUG=false` override handles an inherited `DEBUG=release` value.
 
@@ -118,7 +118,11 @@ $env:DEBUG = 'false'
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The PostGIS integration test uses rollback-isolated tables. It verifies that nearest-station evidence, aliases, rejected or restricted venues, absent coordinates and stale observations reach the correct API outcomes. The recommendation query uses five SQL SELECTs for both one and six returned candidates per group in the fixture. The comparison verifies that the final response limit comes after suitability evaluation and ranking.
+Run the full suite with `DATABASE_URL` set to a migrated, isolated PostgreSQL/PostGIS test database. Some earlier integration tests write to the configured database's application tables within rollback transactions.
+
+The scoring integration test uses rollback-isolated tables. It verifies that nearest-station evidence, aliases, rejected or restricted venues, absent coordinates and stale observations reach the correct API outcomes. The query-count test expects four SQL SELECTs in a search with one eligible venue and one station. It expects five in a wider search with five eligible venues, at limits of one and six. The fixture also verifies that the response limit comes after suitability evaluation and ranking.
+
+The Stage 6.11.10 review traced one batched historical read and one aggregation per station and pollutant. The request path scores candidates before applying the result limit and reads stored evidence without making OpenAQ calls. In a read-only replay at `2026-11-29T07:35:00Z`, the New Delhi 5 km search had 255 eligible venues and the Faridabad 20 km search had 429. Both used five SELECTs at limits of one and ten. Observed end-to-end times ranged from 1.25 to 2.10 seconds across the four runs, including the remote database connection. These measurements support retaining the existing query flow.
 
 The Stage 6 test files passed **51 tests** on recheck. The full regression suite passed **705 tests in 219.80 seconds**. The recheck also sampled 7,008 finite AQI points for monotonicity and verified coverage, conflicts and weighted means in 120 randomized cases against an independent minute-by-minute calculation. Alembic reports the existing head at `613f09a21d45`.
 
