@@ -88,6 +88,7 @@ def estimate_pollutant(
             other_evidence.append(evidence)
 
     unit = concentration_unit(pollutant)
+    other_evidence.sort(key=lambda item: (item.distance_m, item.station_id))
     if not available:
         status = EvidenceStatus.MISSING
         if any(item.average.status == EvidenceStatus.INSUFFICIENT_COVERAGE for item in other_evidence):
@@ -96,7 +97,7 @@ def estimate_pollutant(
             status = EvidenceStatus.STALE
         return SpatialPollutantEstimate(
             pollutant=pollutant, status=status, unit=unit,
-            evidence=sorted(other_evidence, key=lambda item: (item.distance_m, item.station_id)),
+            evidence=other_evidence,
         )
 
     available.sort(key=lambda item: (item.distance_m, item.station_id))
