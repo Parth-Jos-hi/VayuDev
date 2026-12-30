@@ -1,0 +1,297 @@
+VayuDev Stage 7 - CPCB Real-Time Air-Quality API Research
+Prepared: 2026-12-30
+
+EXECUTIVE DECISION
+==================
+CONDITIONAL GO for a controlled prototype; NO-GO for production route scoring
+until measurement semantics, timestamp timezone, personal API-key limits, and
+coverage near actual VayuDev routes are verified.
+
+The data.gov.in resource is a promising candidate, particularly for Delhi. The
+queries confirmed that it returns station-level PM2.5 records and supports
+useful filters. They do not establish that the returned values can safely be
+used as route-exposure concentrations. No CPCB integration or repository files
+were changed during the research phase.
+
+1. SCOPE AND SAFETY
+-------------------
+Repository code and configuration were inspected. The official resource was
+queried using its publicly documented sample key only. The local backend/.env
+file and its credential were not opened, read, copied, or used. No database
+operation, code change, dependency install, or repository modification was
+performed during the API research.
+
+All API counts and values below are snapshots from the test queries, not
+guaranteed current counts. No high-volume or load testing was performed.
+
+2. OFFICIAL SOURCES
+-------------------
+Resource:
+https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69
+
+Resource Swagger:
+https://api.data.gov.in/swagger/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69
+
+OGD catalog entry:
+https://tn.data.gov.in/catalog/real-time-air-quality-index
+
+CPCB CAAQM protocol:
+https://airquality.cpcb.gov.in/ccr_docs/Protocol_CAAQM.pdf
+
+CPCB National Ambient Air Quality Standards:
+https://airquality.cpcb.gov.in/ccr_docs/Air_quality_standards.pdf
+
+Government Open Data License - India:
+https://www.data.gov.in/government-open-data-license-india
+
+OGD terms of use:
+https://tn.data.gov.in/terms-of-use
+
+3. RESOURCE PURPOSE AND RESPONSE
+--------------------------------
+The OGD catalog describes this as real-time National AQI data from monitoring
+stations across India. The resource response is a set of station-and-pollutant
+rows containing country, state, city, station, last_update, latitude, longitude,
+pollutant_id, and min/max/average fields.
+
+This tested resource appears to provide the latest snapshot rather than an
+evident historical-query endpoint. The Swagger does not document a way to ask
+for a historical time series.
+
+4. AUTHENTICATION AND KEY LIMITS
+--------------------------------
+The Swagger requires api-key and format query parameters. It says users can
+obtain a personal key by logging into the portal and using the "My Account"
+section. The documented limit parameter supports up to 1,000 records. The
+public sample key is capped at 10 records per response.
+
+The application settings in backend/app/core/config.py contain OpenAQ
+configuration but no CPCB setting. Therefore, a CPCB_API_KEY entry in the local
+.env is not currently consumed by the application.
+
+Not verified: personal-key access, key quotas, billing or card requirements,
+expiration, and per-minute rate limits. Do not share the key. The API key is
+passed in the query string, so request logging must redact it.
+
+5. QUERY AND FILTER CHECKS
+--------------------------
+Queries using the public sample key confirmed that the following filters work:
+- filters[state]
+- filters[pollutant_id]
+- combined state and pollutant filters
+- filters[city] for Dehradun
+
+Some of these filters were not listed in the Swagger; their observed behavior
+should be treated as empirical, not as a stable documented contract.
+
+6. PAGINATION AND SORTING
+-------------------------
+The sample-key response remained limited to 10 records even when requesting a
+larger limit. Therefore, the limit=1001 probe did not establish how an
+authenticated personal key handles limits above the documented maximum.
+
+Unsorted Delhi pages at offsets 40 and 50 overlapped. The query
+sort[station]=asc worked and the sorted pages covered all 59 Delhi PM2.5 rows
+without observed overlap. Sorting is not documented in the resource Swagger.
+
+For a production collector, use deterministic ordering only after confirming
+the provider supports it, deduplicate rows, detect overlapping or missing
+pages, and treat one page traversal as a snapshot rather than assuming records
+remain fixed during pagination.
+
+7. NATIONAL SNAPSHOT COUNTS
+---------------------------
+Observed in the tested response:
+- All pollutants: total 3,969 records.
+- PM2.5 across India: total 567 records.
+- Delhi PM2.5: total 59 records.
+- Uttarakhand: 21 records across pollutants, including 3 PM2.5 records.
+
+These are API record counts, not necessarily distinct station counts. The
+resource can include multiple pollutant records for a station.
+
+8. DELHI FINDINGS
+-----------------
+The Delhi PM2.5 filter returned 59 rows. Two average values were "NA"; the
+other 57 were numeric-looking values. This is a promising initial geographic
+candidate because the application's default study-region bounds are Delhi:
+latitude 28.40-28.90 and longitude 76.80-77.35.
+
+These counts do not show whether the readings are valid concentrations or
+whether stations are close enough to any particular route.
+
+9. UTTARAKHAND FINDINGS
+-----------------------
+The Uttarakhand PM2.5 records included:
+- Dehradun: avg_value "94"
+- Kashipur: avg_value "NA"
+- Rishikesh: avg_value "64"
+
+Coordinates were present and parseable for these records. The city filters for
+Almora, Haldwani, and Nainital returned no PM2.5 records in this snapshot.
+Values above are quoted as API fields; they are not asserted to be AQI values
+or concentrations in a particular unit.
+
+10. FIELD SHAPE AND PARSING RISKS
+---------------------------------
+The resource metadata describes fields as pollutant_min, pollutant_max, and
+pollutant_avg, with field IDs min_value, max_value, and avg_value. Returned
+records use min_value, max_value, and avg_value. Fields are typed as keyword;
+numeric values arrive as strings. Missing values can be the string "NA".
+
+A parser must explicitly handle string-to-number conversion, "NA", absent
+fields, invalid or missing coordinates, duplicate rows, and station-name or
+coordinate changes. It should preserve the raw value and original unit when
+known.
+
+11. PM2.5 UNIT
+--------------
+CPCB's CAAQM protocol identifies PM2.5 in micrograms per cubic metre (ug/m3).
+CPCB's National Ambient Air Quality Standards also express PM2.5 standards in
+ug/m3. However, the data.gov.in resource Swagger does not declare the unit of
+this particular endpoint's avg_value field.
+
+The CPCB documents make ug/m3 plausible for these readings, but they do not
+prove the field mapping for this OGD resource. Do not normalize avg_value into
+the application's concentration field until the provider's field semantics are
+confirmed.
+
+12. AVERAGING PERIOD AND QUALITY SEMANTICS
+------------------------------------------
+CPCB's CAAQM protocol describes station data files with 15-minute average
+values and 15-minute file updates. This protocol does not establish that the
+OGD resource's avg_value represents a 15-minute average. The OGD Swagger does
+not specify the averaging interval, quality-control process, or exact
+relationship among min_value, max_value, and avg_value.
+
+The OGD catalog calls the resource real-time AQI data, while records are
+organized by pollutant and have min/max/average values. Do not interpret the
+values as an AQI index or as a particular concentration without authoritative
+confirmation of the field meaning.
+
+13. TIMESTAMP AND FRESHNESS
+---------------------------
+The record timestamp is formatted like "30-12-2026 22:00:00" and has no
+timezone marker. One response also reported resource updated_date
+"2026-12-30T17:03:22Z". IST is a plausible interpretation of the record time,
+but the API documentation did not establish the timezone.
+
+The resource's updated_date is resource metadata and should not be assumed to
+mean every station record was measured at that exact time. CPCB's station-file
+update protocol does not prove this OGD resource's refresh cadence.
+
+VayuDev currently uses a one-hour air-quality freshness threshold
+(backend/app/core/config.py:77). Timestamp timezone and meaning must be
+verified before applying that threshold.
+
+14. API FAILURE AND RATE OBSERVATIONS
+-------------------------------------
+Valid resource requests and filters worked with the public sample key. A
+deliberately invalid key returned HTTP 403. A separate catalog metadata
+request returned HTTP 429. The 429 is one observation from that metadata
+request; it does not establish a general resource rate policy. No stress test
+was performed.
+
+Personal-key quota, reliability, service-level guarantees, rate limits, and
+retry policy remain unknown. A client should handle authorization failures,
+throttling, timeouts, partial data, and malformed records explicitly.
+
+15. ROUTE-LEVEL GEOGRAPHIC COVERAGE
+-----------------------------------
+No route-level station-distance calculation was possible. The repository
+contains synthetic routing geometry tests (for example, coordinates around
+77.0 E, 28.0 N) but no saved real route geometry suitable for this comparison:
+backend/tests/unit/test_routing_geometry.py.
+
+City-level row counts are not a substitute for measuring station distance to
+the actual sampled route points. A real route geometry and the configured
+station-matching radius are required to calculate useful coverage.
+
+16. EXISTING VAYUDEV CONFIGURATION
+----------------------------------
+Default study-region bounds are Delhi (backend/app/core/config.py:58-63).
+Supported pollutants default to PM2.5 and PM10. The current freshness threshold
+is 3,600 seconds (backend/app/core/config.py:77).
+
+Stage 7 is pollution-aware optimal routing, not place selection. CPCB suitability
+must be assessed against route samples and PM2.5 route-exposure calculations,
+not merely venue or city coverage.
+
+17. INGESTION AND CLIENT GAP
+----------------------------
+The existing ingestion flow is OpenAQ-specific. The repository's incremental
+sensor query explicitly filters to source "openaq"
+(backend/app/db/repositories/air_quality.py:276), the air-quality service
+normalizes OpenAQ-style measurements, and the sync job records source "openaq"
+(backend/app/jobs/sync_air_quality.py:231).
+
+CPCB therefore needs a provider-specific client, parser, and polling/ingestion
+path, or a carefully extended provider abstraction. Do not force CPCB records
+through the OpenAQ-shaped normalizer unchanged.
+
+18. DATABASE, IDENTITY, AND SCORING FIT
+---------------------------------------
+The current schema and initial migration already allow source "cpcb":
+- backend/app/schemas/air_quality.py:9
+- backend/app/db/models/air_quality.py
+- backend/migrations/versions/0f4c2a7d8e91_create_air_quality_tables.py
+
+The generic repository upserts use source plus external ID for station/sensor
+identity and measurement sensor/period/aggregation for observation identity
+(backend/app/db/repositories/air_quality.py:89-240). A schema migration does
+not appear necessary merely to add CPCB as a source. Deployed migration status
+was not checked.
+
+CPCB rows expose station names and coordinates but no obvious stable station
+ID. A stable station identity and pollutant sensor identity must be designed;
+name changes or duplicate station names can otherwise split or merge histories.
+Measurement timestamps must be based on validated observation times, not
+ingestion time.
+
+VayuDev scoring uses hourly observations across a 24-hour PM2.5 horizon,
+requires at least 16 hours of coverage, and uses a one-hour freshness rule
+(backend/app/services/scoring/aggregation.py:13-18, 172). A single CPCB snapshot
+will not meet that history requirement. Continuous polling could build a
+history only if the timestamp and averaging semantics are valid and the
+snapshot endpoint updates often enough.
+
+19. LICENSE AND ATTRIBUTION
+---------------------------
+The resource Swagger declares the Government Open Data License - India.
+Official indexed license text describes a broad royalty-free license for
+lawful uses and requires attribution. The license page returned HTTP 403 when
+directly fetched during research, so the complete terms were not independently
+reviewed. OGD terms also warn that third-party material may not be covered by
+the dataset license.
+
+Before redistribution or commercial use, review the full license, attribution
+requirements, and whether any third-party material applies. Preserve provider,
+source, dataset URL, and license attribution in product documentation.
+
+20. RECOMMENDED NEXT STEPS AND ACCEPTANCE GATES
+-----------------------------------------------
+1. Validate the personal key locally without disclosing it. Confirm access,
+   personal-key limits, and response behavior. The key has not been tested.
+2. Obtain authoritative confirmation of avg_value's unit, averaging interval,
+   timestamp timezone, quality controls, and the OGD resource refresh cadence.
+3. Test the actual route geometry against CPCB station coordinates and the
+   application's station-matching radius. Save a non-sensitive route fixture
+   for repeatable coverage tests.
+4. Implement a CPCB-specific client, parser, and polling job with safe key
+   handling, explicit "NA" treatment, stable identities, deterministic
+   pagination, deduplication, timestamp validation, and failure reporting.
+5. Collect enough valid measurements to satisfy the existing 24-hour window,
+   minimum coverage, and freshness checks.
+6. Compare route exposure and ranking using verified PM2.5 evidence. Keep
+   missing or stale evidence insufficient; never substitute zero.
+
+Acceptance decision:
+- API is queryable with the public sample key: verified.
+- State, pollutant, and city filters: observed working.
+- Delhi and Uttarakhand PM2.5 rows exist: verified in the tested snapshot.
+- Personal key access and usage limits: not verified.
+- PM2.5 unit and avg_value averaging interval for this endpoint: not verified.
+- last_update timezone and endpoint refresh cadence: not verified.
+- Coverage near actual VayuDev routes: not verified.
+- CPCB ingestion integration: not implemented.
+- Production use for Stage 7 route scoring: blocked pending the above gates.
