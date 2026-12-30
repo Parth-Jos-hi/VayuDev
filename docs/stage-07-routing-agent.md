@@ -84,14 +84,17 @@ Official provider references:
 
 ## Local testing
 
-Run the local routing and agent unit tests:
+Run the focused routing and agent tests:
 
 ```powershell
 cd D:\VayuDev\backend
-..\.venv\Scripts\python.exe -m pytest tests\unit\test_routing_geometry.py tests\unit\test_route_ranking.py tests\unit\test_agent_registry.py
+..\.venv\Scripts\python.exe -m pytest tests\api\test_routing_api.py tests\unit\test_http_client.py tests\unit\test_routing_geometry.py tests\unit\test_route_ranking.py tests\unit\test_valhalla_client.py tests\unit\test_agent_registry.py tests\unit\test_agent_service.py
 ```
 
-These tests do not call Valhalla or an LLM.
+These tests do not call Valhalla or an LLM. They cover invalid routing coordinates,
+provider failure-to-HTTP mapping, POST timeout/retry/error handling, malformed
+Valhalla responses, missing environmental evidence, and the agent's response when
+no LLM key is configured.
 
 ## Manual verification
 
@@ -101,7 +104,7 @@ These tests do not call Valhalla or an LLM.
 4. Use the real route request only after confirming Valhalla availability.
 5. Configure `LLM_API_KEY` locally before testing `POST /api/v1/agent/chat`.
 6. Verify route fields, evidence coverage, confidence, and limitations.
-7. Test missing evidence, invalid coordinates, provider timeout, malformed provider
-   JSON, provider HTTP failure, and missing LLM credentials.
+7. Optionally repeat the failure cases covered by the focused automated tests above
+   against configured live providers.
 
 Never commit real API keys or mark provider integrations as verified from mock tests.

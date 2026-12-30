@@ -154,6 +154,75 @@ def test_malformed_json_is_rejected(client_factory):
         client.get("/v3/test")
 
 
+def test_post_retries_timeout(client_factory):
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        raise httpx.TimeoutException("timeout")
+
+    client = client_factory(handler)
+
+    with pytest.raises(ExternalServiceError, match="timed out"):
+        client.post("/route", json={"costing": "pedestrian"})
+
+    assert calls == 3
+    assert client.requests_used == 3
+
+
+def test_post_retries_server_errors(client_factory):
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        if calls < 3:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"trip": {}})
+
+    client = client_factory(handler)
+
+    assert client.post("/route", json={"costing": "pedestrian"}) == {"trip": {}}
+    assert calls == 3
+
+
+def test_post_rejects_malformed_json_without_retry(client_factory):
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(
+            200,
+            content=b"not-json",
+            headers={"Content-Type": "text/plain"},
+        )
+
+    client = client_factory(handler)
+
+    with pytest.raises(InvalidProviderResponse):
+        client.post("/route", json={"costing": "pedestrian"})
+
+    assert calls == 1
+
+
+def test_post_rejects_permanent_http_error_without_retry(client_factory):
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(404)
+
+    client = client_factory(handler)
+
+    with pytest.raises(ExternalServiceError, match="HTTP status 404"):
+        client.post("/route", json={"costing": "pedestrian"})
+
+    assert calls == 1
+
+
 def test_permanent_404_is_not_retried(client_factory):
     calls = 0
 

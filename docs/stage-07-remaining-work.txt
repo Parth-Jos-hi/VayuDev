@@ -1,0 +1,34 @@
+Stage 7: Remaining Work and Live Air-Quality API Requirements
+
+Status
+- Routing and agent backend implementation is complete.
+- Full backend test suite passed: 841 tests.
+- Live route checks found no usable fresh PM2.5 evidence, so an optimal
+  lower-exposure route has not yet been validated end to end.
+- OpenAQ freshness/coverage work is deferred until a suitable data source is found.
+
+What remains
+1. Research and select a live air-quality API with useful coverage for the
+   locations used by VayuDev.
+2. Integrate its data into the existing station/measurement pipeline, mapping
+   provider fields and units safely.
+3. Run route comparisons with fresh observations and confirm that route exposure,
+   evidence coverage, confidence, and lower-exposure ranking are correct.
+4. Keep missing or stale readings marked insufficient; never treat them as zero.
+
+Data requirements for API research
+- PM2.5 concentration values, not only an AQI index. Current route exposure uses
+  concentration multiplied by estimated travel time.
+- Each reading needs a timestamp (with timezone), units, and a location. Station
+  coordinates are needed for nearby-station matching; gridded data must provide
+  enough spatial resolution for route sampling.
+- Measurements should refresh within the app's current one-hour freshness window.
+- Coverage should include stations or data cells near actual routes, with enough
+  spatial density to provide evidence along a route.
+- Prefer quality/status flags and historical readings for a requested time.
+- Check geographic availability, API limits, reliability, pricing, licensing, and
+  authentication requirements before choosing a provider.
+
+Note
+An API that provides AQI only may require a separate, validated conversion or a
+change to the exposure model. Do not assume AQI can be used as PM2.5 concentration.
