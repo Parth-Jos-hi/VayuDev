@@ -34,6 +34,19 @@ class AirQualityReads:
     def __init__(self, session: Session):
         self.session = session
 
+    def stations_in_bounds(
+        self, south: float, north: float, west: float, east: float,
+    ) -> list[Station]:
+        return list(self.session.scalars(
+            select(Station).where(
+                ~Station.is_mobile,
+                Station.latitude >= south,
+                Station.latitude <= north,
+                Station.longitude >= west,
+                Station.longitude <= east,
+            ).order_by(Station.id)
+        ))
+
     def stations(self, page: AirQualityPage) -> list[Station]:
         return list(self.session.scalars(
             select(Station).order_by(Station.id).limit(page.limit).offset(page.offset)

@@ -113,6 +113,55 @@ class BaseHTTPClient:
 
         return max(delays) if delays else self.backoff_seconds * (2 ** attempt)
 
+    def post(
+        self,
+        path: str,
+        json: dict[str, Any] | None = None,
+    ) -> Any:
+        last_error: ExternalServiceError | None = None
+        for attempt in range(self.max_retries + 1):
+            self._consume_request_budget()
+            response: httpx.Response | None = None
+            try:
+                response = self._client.post(path, json=json)
+            except httpx.TimeoutException:
+                last_error = ExternalServiceError("External API request timed out")
+            except httpx.RequestError:
+                last_error = ExternalServiceError(
+                    "External API request failed due to a network error"
+                )
+            else:
+                if response.status_code in (401, 403):
+                    raise AuthenticationError("External API authentication failed")
+                if response.status_code == 429:
+                    last_error = RateLimitError("External API rate limit was reached")
+                elif response.status_code in (408, 500, 502, 503, 504):
+                    last_error = ExternalServiceError(
+                        f"External API returned temporary HTTP status {response.status_code}"
+                    )
+                elif response.is_error:
+                    raise ExternalServiceError(
+                        f"External API returned HTTP status {response.status_code}"
+                    )
+                else:
+                    try:
+                        return response.json()
+                    except ValueError:
+                        raise InvalidProviderResponse(
+                            "External API returned a non-JSON response"
+                        )
+
+            if attempt >= self.max_retries:
+                break
+            delay = self._retry_delay(response, attempt)
+            if delay > 120:
+                break
+            time.sleep(delay)
+
+        if last_error is not None:
+            raise last_error
+        raise ExternalServiceError("External API request failed")
+
     def get(
         self,
         path: str,

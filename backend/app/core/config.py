@@ -105,6 +105,28 @@ class Settings(BaseSettings):
     scoring_access_weight: ScoringFraction = 0.15
     scoring_verification_weight: ScoringFraction = 0.10
 
+    # Stage 7 pollution-aware routing
+    valhalla_base_url: str = "https://valhalla1.openstreetmap.de"
+    valhalla_http_timeout_seconds: float = Field(default=30.0, gt=0)
+    valhalla_max_retries: int = Field(default=2, ge=0, le=5)
+    valhalla_retry_backoff_seconds: float = Field(default=0.5, ge=0)
+    valhalla_max_request_budget: int = Field(default=20, gt=0)
+    routing_sample_interval_m: int = Field(default=100, ge=10, le=1000)
+    routing_max_samples_per_route: int = Field(default=500, ge=2, le=5000)
+    routing_station_radius_m: int = Field(default=5000, gt=0)
+    routing_low_exposure_confidence_threshold: ScoringFraction = Field(default=0.5)
+    routing_duration_weight: ScoringFraction = Field(default=0.35)
+    routing_exposure_weight: ScoringFraction = Field(default=0.45)
+    routing_distance_weight: ScoringFraction = Field(default=0.20)
+
+    # Stage 7 initial agentic AI (OpenAI-compatible chat completions)
+    llm_api_key: SecretStr | None = None
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_model: str = "gpt-4o-mini"
+    llm_http_timeout_seconds: float = Field(default=30.0, gt=0)
+    llm_max_retries: int = Field(default=1, ge=0, le=3)
+    llm_max_tool_calls: int = Field(default=5, ge=1, le=10)
+
     @property
     def default_scoring_station_radius_m(self) -> int:
         return self.scoring_station_radius_m or min(5000, self.geospatial_max_station_radius_m)
@@ -126,6 +148,14 @@ class Settings(BaseSettings):
         value = value.rstrip("/")
         if not value.startswith(("http://", "https://")):
             raise ValueError("OPENAQ_BASE_URL must start with http:// or https://")
+        return value
+
+    @field_validator("valhalla_base_url", "llm_base_url")
+    @classmethod
+    def validate_stage7_urls(cls, value: str) -> str:
+        value = value.rstrip("/")
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("Stage 7 provider URLs must start with http:// or https://")
         return value
 
     @field_validator("supported_pollutants", mode="before")
@@ -211,6 +241,17 @@ class Settings(BaseSettings):
         )
         if not math.isclose(sum(weights), 1, rel_tol=0, abs_tol=1e-9):
             raise ValueError("Scoring weights must sum to one")
+        return self
+
+    @model_validator(mode="after")
+    def validate_routing_weights(self) -> "Settings":
+        weights = (
+            self.routing_duration_weight,
+            self.routing_exposure_weight,
+            self.routing_distance_weight,
+        )
+        if not math.isclose(sum(weights), 1, rel_tol=0, abs_tol=1e-9):
+            raise ValueError("Routing weights must sum to one")
         return self
 
     @model_validator(mode="after")
