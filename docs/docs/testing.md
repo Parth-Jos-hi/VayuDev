@@ -63,6 +63,16 @@ python -m pip check
 python -m pytest --version
 ```
 
+### T0 — collect before executing any tests
+
+Privately verify that the configured test database is isolated and not production before importing the suite. Then, still from `backend/`, collect the complete current test suite before running any individual test:
+
+```powershell
+python -m pytest tests/ --collect-only -q
+```
+
+Save the collection summary as the baseline count. This command collects tests but does not execute their test bodies. Repeat collection only if test files change; use the T0 count when reporting T11. Do not share environment dumps or connection strings as evidence.
+
 Review `backend/.env.example` and the configuration code for required **variable names**. Do not display `.env`, print secret values, paste tokens into chat, or include credentials in a test log. The app's required configuration includes the database URL and Supabase JWT issuer/JWKS settings. Optional provider settings include OpenAQ and an OpenAI-compatible LLM key. Some import-time settings may prevent commands from starting until local test settings are configured.
 
 Before DB-backed checks, confirm privately that the configured database is a disposable test database, is not production, and has PostGIS available. Do not use `alembic upgrade`, ingestion/import scripts, cleanup commands, or any write SQL as a diagnostic. This guide's SQL section is read-only.
@@ -317,6 +327,8 @@ First classify each dependency as not configured, configured but not tested, moc
 
 Current docs do not establish that any provider secret is correctly provisioned in the developer's environment. Do not paste secret values into this checklist. Report only names/status, and redact account identifiers if they identify a person or organization.
 
+**Smoke testing and qualification are separate.** A single optional Valhalla smoke request is a connectivity check only. T14 is the required provider qualification gate before accepting a provider-dependent release: record provider identity/base URL, terms and rate limits, sanitized request/response evidence, timeout/retry/error behavior, and whether the result meets the application contract. OpenAQ live qualification likewise requires its key and an explicitly authorized low-volume request. If external live access is unavailable, mark T14 **BLOCKED** with the reason; mocked automated tests do not satisfy this gate. T14 qualification does not validate live pollution-aware ranking: that remains deferred to Stage 8 ingestion and T16 handoff.
+
 ## Common failure diagnosis
 
 - **App import/config error:** compare missing variable *names* against `backend/.env.example` and settings validation; check the active interpreter. Keep values private.
@@ -362,11 +374,8 @@ For each row use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` only after recording ev
 Run only after the targeted stage checks and only with the disposable DB configuration active:
 
 ```powershell
-# Count current tests without executing them
-python -m pytest tests\ --collect-only -q
-
 # Execute all repository tests
 python -m pytest tests\ -v
 ```
 
-Record the count from the first command and the actual passed/failed/skipped/error counts from the second. Do not substitute earlier historical counts. `alembic current` is intentionally not included as a stage test command: it requires a database connection and reports migration state rather than validating the Stage 0–7 contracts. Do not run migrations as part of this guide.
+Record the count from T0 and the actual passed/failed/skipped/error counts from this command. Do not substitute earlier historical counts. `alembic current` and `alembic heads` are included as Stage 1 read-only migration-status checks; do not run migration-application commands as part of this guide.
