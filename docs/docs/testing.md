@@ -30,7 +30,7 @@ Track progress against this fixed 17-check roadmap. The guide starts at **0 / 17
 
 Work one roadmap check at a time. T0 collection happens before any test execution. Then run targeted unit tests, integration tests against a dedicated disposable PostgreSQL/PostGIS database, API tests, and finally that stage's manual checks. Do not point the test environment at production or a database containing user data. `backend/tests/conftest.py` wraps DB tests in an outer transaction and rolls it back, but that fixture is not a substitute for a dedicated test database: schema creation, extensions, connection setup, or code outside the fixture can still have effects.
 
-Run `pytest --collect-only` yourself when ready to get the current count. Do not use a historical count as the current count. Existing notes elsewhere mention old results; those describe earlier runs only and do not certify this checkout.
+Run collection as T0 before any test execution to establish the current count. Do not use a historical count as the current count. Existing notes elsewhere mention old results; those describe earlier runs only and do not certify this checkout.
 
 ## Current test inventory
 
@@ -210,7 +210,7 @@ Start the local server only after environment configuration is privately reviewe
 ```powershell
 Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/health'
 Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/venues?limit=5&offset=0'
-Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/venues?category=community_center&limit=5'
+Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/venues?category=community_centre&limit=5'
 ```
 
 For protected calls, obtain a disposable test-user token locally, store it in `$env:VAYUDEV_TEST_TOKEN` without echoing it, and use:
@@ -342,32 +342,29 @@ Current docs do not establish that any provider secret is correctly provisioned 
 
 ## Execution checklist and result record
 
-Use one row per stage/substage. Preserve command output locally but redact connection details and tokens before sharing.
+The fixed roadmap has exactly 17 completion checks. All begin **NOT RUN**. Use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` only after recording evidence. Preserve command output locally but redact connection details and tokens before sharing. Add substage commands/results to each corresponding row's evidence field.
 
 | ID | Validation | Status | Date / exit code / actual evidence |
 |---|---|---|---|
-| S0.1 | Environment identity, dependency check, app import | NOT RUN | |
-| S0.2 | Health API and OpenAPI routes | NOT RUN | |
-| S1.1 | JWT and auth API tests | NOT RUN | |
-| S1.2 | No-token / invalid-token / test-user manual checks | NOT RUN | |
-| S2.1 | Profile ownership and admin boundary tests/manual checks | NOT RUN | |
-| S3.1 | Venue dataset/transform/load unit tests | NOT RUN | |
-| S3.2 | Venue DB/pipeline integration tests on disposable DB | NOT RUN | |
-| S4.1 | Public catalog/detail API tests | NOT RUN | |
-| S4.2 | Catalog filters/pagination/privacy manual checks | NOT RUN | |
-| S5.1 | Geospatial and AQ read unit/API tests | NOT RUN | |
-| S5.2 | DB-backed spatial/AQ integration checks | NOT RUN | |
-| S6.1 | Scoring/AQI/confidence/recommendation unit tests | NOT RUN | |
-| S6.2 | Scoring integration/API and missing-data cases | NOT RUN | |
-| S7.1 | Routing client/geometry/exposure/ranking unit tests | NOT RUN | |
-| S7.2 | Routing and agent API tests | NOT RUN | |
-| S7.3 | Protected manual route/agent contract checks | NOT RUN | |
-| S7.4 | Live route provider smoke check (optional, separately authorized) | NOT RUN | |
-| ALL.1 | Full suite and actual collected/pass/fail/skip counts | NOT RUN | |
-| DB.1 | Read-only schema, constraints, PostGIS, index and data-shape checks | NOT RUN | |
-| CRED.1 | Provider configuration status audited without exposing values | NOT RUN | |
+| T0 | Environment setup and full suite test collection | NOT RUN | |
+| T1 | Stage 0 application foundation | NOT RUN | |
+| T2 | Stage 1 database and migration status | NOT RUN | |
+| T3 | Stage 2 authentication and authorization | NOT RUN | |
+| T4 | Stage 3 venue ingestion | NOT RUN | |
+| T5 | Stage 4 catalog and detail APIs | NOT RUN | |
+| T6 | Stage 5 geospatial engine | NOT RUN | |
+| T7 | Air-quality provider parsing, normalization, validation and ingestion regression | NOT RUN | |
+| T8 | Stage 6 scoring and recommendations | NOT RUN | |
+| T9 | Stage 7 routing and exposure | NOT RUN | |
+| T10 | Stage 7 agent system | NOT RUN | |
+| T11 | Complete automated regression suite | NOT RUN | |
+| T12 | Manual API testing | NOT RUN | |
+| T13 | Read-only database and spatial performance validation | NOT RUN | |
+| T14 | Required external provider qualification gate | NOT RUN | |
+| T15 | Research-policy reconciliation | NOT RUN | |
+| T16 | Final documentation and Stage 8 handoff, including deferred live pollution-aware route ranking | NOT RUN | |
 
-For each row use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` only after recording evidence. A failure is not a pass because an endpoint returned a response; check the contract and data conditions. Mark live Stage 7 pollution-change validation **BLOCKED / NOT IMPLEMENTED** until Stage 8 ingestion supplies validated current evidence and a specific validation method exists.
+Live pollution-aware route ranking against changing real observations is explicitly **deferred until Stage 8**. It must not be recorded as a Stage 7 pass; at the Stage 8 handoff, define and execute a validation based on validated ingested evidence.
 
 ## Full suite and report commands
 
