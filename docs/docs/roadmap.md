@@ -8,10 +8,10 @@ Stage 0–14 inclusive = 15 numbered stages. Exact original full roadmap unavail
 | 1 | Database foundation | Confirmed complete | [Stage 1](stages/stage-01.md) |
 | 2 | Authentication and authorization | Confirmed complete | [Stage 2](stages/stage-02.md) |
 | 3 | Venue data ingestion | Confirmed complete by user | [Stage 3](stages/stage-03.md) |
-| 4 | Venue management and discovery API | Reconstructed; next in current baseline | [Stage 4](stages/stage-04.md) |
-| 5 | Geospatial engine | Stage name supported by prior discussions | [Stage 5](stages/stage-05.md) |
-| 6 | Scoring and recommendation engine | Stage name supported by prior discussions | [Stage 6](stages/stage-06.md) |
-| 7 | Routing agent | Prior branch discussed implementation; provider reliability remains unresolved | [Stage 7](stages/stage-07.md) |
+| 4 | Venue management and discovery API | Catalog list/detail code implemented; new tests await execution | [Stage 4](stages/stage-04.md) |
+| 5 | Geospatial engine | Core implementation present; live query-plan/privacy checks await execution | [Stage 5](stages/stage-05.md) |
+| 6 | Scoring and recommendation engine | Core implementation present; research-policy signoff and tests remain to verify | [Stage 6](stages/stage-06.md) |
+| 7 | Routing and agent system | Core implementation present; live provider and pollution-evidence validation pending | [Stage 7](stages/stage-07.md) |
 | 8 | Air quality agent and data pipeline | Planned in prior discussions; extensive research filenames available | [Stage 8](stages/stage-08.md) |
 | 9 | Owner management | Explicitly confirmed by user | [Stage 9](stages/stage-09.md) |
 | 10 | Community reviews and verification | Reconstructed from research themes | [Stage 10](stages/stage-10.md) |

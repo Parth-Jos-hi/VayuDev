@@ -7,11 +7,12 @@ The actual router prefix and auth route names must be inspected. Examples use `/
 |---|---|---|---|
 | 0/14 | GET /health; GET /ready | Public limited detail | Liveness, essential dependencies only |
 | 2 | GET /auth/profile; PATCH /auth/profile | User | Own profile; allowed display fields only |
-| 4 | GET /venues | Public | category, access_type, verification_status, q, limit, offset |
-| 4 | GET /venues/{venue_id} | Public | Venue detail; 404 if absent/not public |
-| 5 | GET /venues/nearby | Public | latitude, longitude, radius_m, limit, filters |
-| 6 | POST /recommendations | Public or user per policy | coordinates, preferences, limit; no persistence by default |
-| 7 | POST /routing/routes | Public or user, rate-limited | origin, venue ID or destination, travel mode |
+| 4 | GET /venues | Public | q, category, access_type, verification_status, limit, offset |
+| 4 | GET /venues/{venue_id} | Public | Venue detail; 404 if absent |
+| 5 | GET /venues/nearby | Bearer-authenticated | latitude, longitude, radius_m, limit, offset, filters |
+| 6 | GET /recommendations | Bearer-authenticated | coordinates, radius, station radius, limit, as_of |
+| 7 | POST /routing/compare | Bearer-authenticated | origin, destination, alternatives, as_of, sample interval |
+| 7 | POST /agent/chat | Bearer-authenticated | Natural-language message; requires optional configured LLM provider to run tools |
 | 8 | GET /air-quality/current | Public | lat/lon or venue_id; source/freshness/distance |
 | 8 | GET /air-quality/stations | Public | bounds or region, bounded list |
 | 8 | GET /air-quality/stations/{station_id}/history | Public | pollutant, from, to, aggregation, pagination |
@@ -31,8 +32,15 @@ The actual router prefix and auth route names must be inspected. Examples use `/
 | 11 | GET /venues/{venue_id}/trust | Public | public confidence factors and policy version, no private signals |
 | 12 | GET /forecasts | Public, if enabled | station/venue, pollutant, horizon |
 
-## Query bounds (proposed initial defaults, tune with tests)
-Catalog limit 20, maximum 100; offset nonnegative and bounded or cursor pagination for large data. Nearby radius default 2000 m, maximum 20000 m, limit max 100. Recommendations max 20 returned; route top-K default 5 only after policy approval and provider budget. History interval bounded (e.g. 7 days raw by default; confirm against storage). Reject NaN/infinity, invalid ranges, unsupported modes and unexpected protected input fields. Rate limits per route/user/IP where appropriate; verify thresholds against abuse and provider quotas.
+## Implemented query bounds
+The venue catalog uses the existing geospatial settings: default limit 20, maximum limit 100, and offset 0 through 10,000. It filters by case-insensitive name substring, category, access type, and verification status; result ordering is name ascending with null names last and UUID as a stable tie-breaker. The envelope contains `items`, `limit`, `offset`, `total`, and `has_more`.
+
+Nearby venue and station bounds are defined by `backend/app/core/config.py` and validated by the corresponding Pydantic query models. Check those actual settings before relying on example values. Catalog list/detail reads are public as specified by the PRD. Nearby, station context, score, recommendations, routing and agent APIs require bearer authentication.
+
+## Venue catalog response
+`GET /api/v1/venues` returns the bounded envelope described above. Summary items contain venue ID, name, category, address, latitude/longitude, access classification, verification status, and public-access verification. `GET /api/v1/venues/{venue_id}` adds opening hours, fee, website, wheelchair information, indoor/AC/emergency verification, source, and source/verification timestamps. Both return unknown and pending values explicitly.
+
+The response deliberately omits phone, email, operator, `verification_source`, and internal `verification_notes`; public disclosure policy for stored contact data has not been established. An OSM venue is a candidate, not a verified clean-air shelter. Nearby, scoring, and air-quality routes remain mounted.
 
 ## Illustrative contracts
 Venue summary:

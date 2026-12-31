@@ -11,7 +11,7 @@ Delhi-first clean-air venue discovery, evidence and air-quality context platform
 - `docs/stages/`: individual self-contained stage work plans.
 
 ## Current checkpoint
-Stages 0–3 completed by user confirmation, Stage 4 next. A separate earlier branch discussed Stage 7; routing reliability not resolved. This is a documentation package, not a repository snapshot or working application. Original complete roadmap and prior markdown files could not be retrieved in this chat. Paths and contracts for unimplemented work are proposed, not verified. Stage 0–14 is 15 numbered stages; ~30% overall is an earlier rough workload estimate.
+Stages 0–3 have prior completion confirmation. The repository also contains implemented Stage 5 geospatial, Stage 6 scoring/recommendation, and Stage 7 routing/agent capabilities. Stage 4 catalog list/detail endpoints were added in the current implementation pass; their new tests are not yet run. Stage 6 research-policy signoff and Stage 7 live provider/pollution-evidence validation remain open. This documentation package includes reconstructed stage plans and must be read alongside the actual code. See [current status](docs/project-status.md) and [Stage 4–7 implementation plans](docs/stages/).
 
 ## Existing development environment (verify before running)
 Windows root `D:\VayuDev`, backend `D:\VayuDev\backend`, venv `D:\VayuDev\.venv`, reported Python 3.14.6. Backend FastAPI, SQLAlchemy, Alembic, Pydantic, PostgreSQL/Supabase, PostGIS, GeoAlchemy2, Pytest. Frontend and hosting not fixed by available evidence.

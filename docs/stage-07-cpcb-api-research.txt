@@ -1,6 +1,12 @@
 VayuDev Stage 7 - CPCB Real-Time Air-Quality API Research
 Prepared: 2026-12-30
 
+Implementation handoff note (2026-12-31): CPCB ingestion remains unimplemented.
+The current roadmap assigns provider-specific ingestion and semantic validation
+to Stage 8; this research is a prerequisite for closing Stage 7's live
+pollution-aware routing validation. Do not treat the earlier test key queries
+or city-level counts as evidence of route-level PM2.5 coverage.
+
 EXECUTIVE DECISION
 ==================
 CONDITIONAL GO for a controlled prototype; NO-GO for production route scoring

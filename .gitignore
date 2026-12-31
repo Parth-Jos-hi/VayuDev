@@ -55,6 +55,9 @@ logs/
 data/raw/
 data/processed/
 research/
+# Keep curated research documentation versioned; ignore experiment outputs above.
+!docs/docs/research/
+!docs/docs/research/*.md
 
 # Machine learning artifacts
 ml/artifacts/

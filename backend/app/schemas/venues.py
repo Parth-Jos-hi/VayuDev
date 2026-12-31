@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import (
     BaseModel,
@@ -7,6 +8,8 @@ from pydantic import (
     Field,
     field_validator,
 )
+
+from app.core.config import settings
 
 
 OSMType = Literal[
@@ -52,6 +55,58 @@ VerificationValue = Literal[
     "no",
     "unknown",
 ]
+
+
+class VenueCatalogQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    q: str | None = Field(default=None, max_length=200)
+    category: VenueCategory | None = None
+    access_type: AccessClassification | None = None
+    verification_status: VerificationStatus | None = None
+    limit: int = Field(default=settings.geospatial_page_size, ge=1, le=settings.geospatial_max_page_size)
+    offset: int = Field(default=0, ge=0, le=settings.geospatial_max_offset)
+
+    @field_validator("q", mode="before")
+    @classmethod
+    def normalize_search(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+
+class VenueSummary(BaseModel):
+    id: UUID
+    name: str | None
+    category: VenueCategory
+    address: str | None
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    access_type: AccessClassification
+    verification_status: VerificationStatus
+    public_access_verified: VerificationValue
+
+
+class VenueDetail(VenueSummary):
+    opening_hours: str | None
+    fee: str | None
+    website: str | None
+    wheelchair: str | None
+    indoor_space_verified: VerificationValue
+    air_conditioning_verified: VerificationValue
+    emergency_access_verified: VerificationValue
+    source: str
+    last_synced_at: datetime | None
+    last_verified: datetime | None
+
+
+class VenueCatalogResponse(BaseModel):
+    items: list[VenueSummary]
+    limit: int
+    offset: int
+    total: int
+    has_more: bool
 
 
 # ==========================================

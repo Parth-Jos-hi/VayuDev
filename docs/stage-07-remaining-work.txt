@@ -1,11 +1,19 @@
 Stage 7: Remaining Work and Live Air-Quality API Requirements
 
+Repository audit update: 2026-12-31
+Core route comparison, route exposure, ranking, and authenticated agent tool
+execution are present. The new Stage 4 venue catalog routes were also added to
+the same application. The 841-test count below is historical documentation; no
+tests were run in this audit. Do not treat it as a current pass result.
+
 Status
-- Routing and agent backend implementation is complete.
+- Core routing and agent backend implementation is complete; production
+  provider reliability and live pollution-aware route ranking are not validated.
 - Full backend test suite passed: 841 tests.
 - Live route checks found no usable fresh PM2.5 evidence, so an optimal
   lower-exposure route has not yet been validated end to end.
-- OpenAQ freshness/coverage work is deferred until a suitable data source is found.
+- CPCB ingestion is not implemented. The existing OpenAQ pipeline is source-
+  specific, and OpenAQ freshness/coverage remains a separate provider question.
 
 What remains
 1. Research and select a live air-quality API with useful coverage for the
@@ -15,6 +23,12 @@ What remains
 3. Run route comparisons with fresh observations and confirm that route exposure,
    evidence coverage, confidence, and lower-exposure ranking are correct.
 4. Keep missing or stale readings marked insufficient; never treat them as zero.
+
+The Stage 7 code may return Valhalla route geometry, provider distance and
+duration when air-quality evidence is insufficient. It must not state that one
+route has lower exposure without sufficient current PM2.5 evidence. The
+configured public Valhalla demo endpoint is subject to fair-use limits and is
+not a production availability commitment.
 
 Data requirements for API research
 - PM2.5 concentration values, not only an AQI index. Current route exposure uses

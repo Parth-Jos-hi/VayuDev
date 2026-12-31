@@ -12,6 +12,7 @@ from app.schemas.geospatial import (
     Availability, Coordinates, NearbyVenue, NearbyVenueQuery, StationContext,
     VenueAirQualityContext, VenueAirQualityQuery,
 )
+from app.schemas.venues import VenueCatalogQuery, VenueCatalogResponse, VenueDetail, VenueSummary
 from app.schemas.scoring import MeasurementWindow, VenueEnvironment
 from app.services.air_quality_reads import (
     geospatial_observation, pollutant_coverage, scoring_station_averages, station_context,
@@ -117,6 +118,25 @@ def nearby_venues(
         for venue in venues:
             venue.air_quality = contexts[venue.id]
     return venues
+
+
+def catalog_venues(venue_reads: VenueReads, filters: VenueCatalogQuery) -> VenueCatalogResponse:
+    rows, total = venue_reads.catalog(filters)
+    items = [VenueSummary.model_validate(row._mapping) for row in rows]
+    return VenueCatalogResponse(
+        items=items,
+        limit=filters.limit,
+        offset=filters.offset,
+        total=total,
+        has_more=filters.offset + len(items) < total,
+    )
+
+
+def venue_detail(venue_reads: VenueReads, venue_id: UUID) -> VenueDetail:
+    row = venue_reads.detail(venue_id)
+    if row is None:
+        raise LookupError("Venue not found")
+    return VenueDetail.model_validate(row._mapping)
 
 
 def venue_air_quality(

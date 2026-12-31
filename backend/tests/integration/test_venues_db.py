@@ -5,6 +5,9 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.db.models.venues import Venue
+from app.db.repositories.venues import VenueReads
+from app.schemas.venues import VenueCatalogQuery
+from app.services.venue_service import catalog_venues, venue_detail
 def make_venue(**overrides) -> Venue:
     data = {
         "name": f"VayuDev Test Venue {uuid4()}",
@@ -845,3 +848,93 @@ def test_null_location_rejected(
         exc_info.value,
         "23502",
     )
+
+
+def test_venue_catalog_filters_case_insensitively_and_paginates(geospatial_db_session: Session):
+    db_session = geospatial_db_session
+    db_session.add_all([
+        make_venue(name="Alpha Library", category="library", access_type="unknown"),
+        make_venue(name="Beta Library", category="library", access_type="explicitly_permitted"),
+        make_venue(name="Alpha Clinic", category="clinic", access_type="unknown"),
+    ])
+    db_session.flush()
+
+    filters = VenueCatalogQuery(
+        q="alpha", category="library", access_type="unknown",
+        verification_status="pending", limit=1, offset=0,
+    )
+    rows, total = VenueReads(db_session).catalog(filters)
+
+    assert total == 1
+    assert [row.name for row in rows] == ["Alpha Library"]
+
+    page = catalog_venues(VenueReads(db_session), filters)
+    assert [item.name for item in page.items] == ["Alpha Library"]
+    assert page.total == 1
+    assert not page.has_more
+
+
+def test_venue_catalog_has_stable_name_order_and_total(geospatial_db_session: Session):
+    db_session = geospatial_db_session
+    db_session.add_all([
+        make_venue(name="Zulu Library"),
+        make_venue(name="Alpha Library"),
+        make_venue(name=None),
+    ])
+    db_session.flush()
+
+    reads = VenueReads(db_session)
+    first_page, total = reads.catalog(VenueCatalogQuery(limit=1, offset=0))
+    second_page, second_total = reads.catalog(VenueCatalogQuery(limit=1, offset=1))
+
+    assert total == second_total == 3
+    assert first_page[0].name == "Alpha Library"
+    assert second_page[0].name == "Zulu Library"
+
+
+def test_venue_catalog_uses_uuid_tie_break_for_equal_names(geospatial_db_session: Session):
+    db_session = geospatial_db_session
+    first = make_venue(name="Same Name")
+    second = make_venue(name="Same Name")
+    db_session.add_all([first, second])
+    db_session.flush()
+
+    rows, total = VenueReads(db_session).catalog(VenueCatalogQuery(limit=2))
+
+    assert total == 2
+    assert [row.id for row in rows] == sorted([first.id, second.id])
+
+
+def test_venue_detail_projection_omits_private_verification_notes(geospatial_db_session: Session):
+    db_session = geospatial_db_session
+    venue = make_venue(
+        name="Detail Library",
+        verification_notes="Internal moderation note",
+        verification_source="Internal source note",
+        operator="Unreviewed operator field",
+        phone="+91 0000000000",
+        email="private@example.com",
+    )
+    db_session.add(venue)
+    db_session.flush()
+
+    row = VenueReads(db_session).detail(venue.id)
+
+    assert row is not None
+    assert row.name == "Detail Library"
+    assert "verification_notes" not in row._mapping
+    assert "verification_source" not in row._mapping
+    assert "operator" not in row._mapping
+    assert "phone" not in row._mapping
+    assert "email" not in row._mapping
+
+    detail = venue_detail(VenueReads(db_session), venue.id)
+    assert detail.id == venue.id
+    assert detail.public_access_verified == "unknown"
+
+
+def test_venue_catalog_returns_empty_page_for_no_matches(geospatial_db_session: Session):
+    db_session = geospatial_db_session
+    rows, total = VenueReads(db_session).catalog(VenueCatalogQuery(q="absent venue"))
+    assert rows == []
+    assert total == 0

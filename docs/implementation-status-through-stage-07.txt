@@ -52,14 +52,15 @@ backend/app/services/venue_loader.py, and backend/app/jobs/. Supporting tests
 are in backend/tests/unit/ and backend/tests/integration/.
 
 Stage 4 - Venue management and discovery API (as numbered in the new stage plan)
-Implementation found: Nearby venue discovery exists at GET /api/v1/venues/nearby
-in backend/app/api/venues.py. Venue air-quality context and venue scoring
-endpoints also exist. There is no evident general venue catalog list/detail
-endpoint matching the Stage 4 plan's requested name/category/access/status
-filters and detail-by-ID contract.
-Assessment: Partial against the new Stage 4 completion gate. The nearby API is
-implemented, but the planned catalog list/detail feature should be confirmed or
-completed before marking this numbered stage fully done.
+Implementation found before this pass: Nearby discovery, venue scoring and
+air-quality context existed, but general catalog list/detail routes were absent.
+Work completed in this pass: Added public GET /api/v1/venues and
+GET /api/v1/venues/{venue_id}, escaped case-insensitive name search, category/
+access/verification filters, bounded pagination with a stable order and totals,
+public summary/detail schemas, and omission of internal verification notes,
+phone, email and operator fields. The nearby/scoring/AQ routes remain.
+Assessment: Stage 4 catalog implementation is written. Added API and PostGIS
+integration tests have not been run; validation is pending.
 
 Stage 5 - Geospatial engine
 Implementation found: Coordinate and radius schemas are in
@@ -157,8 +158,8 @@ OVERALL CONCLUSION
 ------------------
 The repository contains substantial implementation through Stage 7, including
 geospatial discovery, venue scoring/recommendations, Valhalla route comparison,
-and agent tool calling. Stages 0-3 are marked complete in the new stage docs.
-Stages 5-7 have their main code present. Stage 4's specific catalog list/detail
-gate and Stage 7's live pollution-evidence/provider validation remain open or
-need explicit evidence. The new project-status document is stale relative to
-the repository and should be updated after these differences are reviewed.
+and agent tool calling. Stage 4 catalog list/detail code and tests are now
+written. Stages 5-7 have their main code present. Stage 6 policy signoff,
+execution of added/current tests, representative spatial query plans, live
+Valhalla reliability, and live pollution-evidence validation remain open or
+need explicit evidence. Project status and affected stage/API docs were updated.

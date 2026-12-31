@@ -11,11 +11,11 @@ VayuDev is a Delhi-first location-based platform to discover candidate indoor/pu
 Primary journeys: visitor searches nearby using manual location or consented GPS; filters by category/access/verified facilities; receives transparent ranked candidates and optional routes; views source, timestamp, station distance and confidence of AQ context; reports visit evidence; owner submits a shop or claims an existing venue (Stage 9); administrator reviews evidence and claims; forecasting is separately labeled and only released after evaluation. Include route/provider outage, missing or stale observations, no nearby results, uncertain hours, unverified access, denied location permission, and abuse cases.
 
 ## Confirmed baseline and constraints
-- Current working checkpoint: Stage 0–3 complete by user confirmation. Stage 4 next. Earlier project branch discussed Stage 7 implementation, but reliable routing source unresolved; do not equate that branch with this baseline or redo files already implemented. Audit actual Git tree first.
+- Current repository audit: Stages 0–3 have prior completion confirmation. Stage 4 catalog list/detail routes are now implemented in the existing venue layers, with tests written but not yet run. Stages 5–6 core geospatial/scoring code and Stage 7 routing/agent code are present. Stage 6 policy signoff and Stage 7 live provider/pollution-evidence validation remain open. Never infer test success from test files or historical reports.
 - Windows root D:\VayuDev; backend D:\VayuDev\backend; virtualenv D:\VayuDev\.venv; Python 3.14.6 reported; FastAPI, SQLAlchemy 2, Alembic, Pydantic 2, PostgreSQL/Supabase/PostGIS, GeoAlchemy2 and Pytest. Use actual pinned dependencies. Frontend/hosting/provider choices are not confirmed.
 - Dataset canonical intended path `data/processed/vayudev_master_facilities.csv`; research listing also contains a copy. 2,539 Delhi candidate venues: school 1112, hospital 659, clinic 518, community_centre 112, library 70, university 35, public_building 33. Access unknown 2534, restricted 3, conditional 1, explicitly_permitted 1. All pending, verification flags unknown. OSM node 1368, way 1154, relation 17. No assumption of verified clean-air shelters.
 - Existing migration IDs a825f777f059 → d8f9e6aec627 → ac6b7cb002c4 reported in earlier work; verify actual Alembic head. Known tests included 48 venue DB tests and 85 total at earlier checkpoint; later suite counts unknown. Stage 3 final tests/reconciliation user-confirmed, not independently executed here.
-- Stage 5 geospatial, 6 scoring, 7 routing, 8 air quality (including CPCB), 9 owner management are supported by prior discussion. Stage 4 and 10–14 reconstructed from architecture/research themes; exact original names/numbering require comparison to original roadmap. Stage 0 through 14 inclusive is 15 numbered stages. Do not silently substitute this for a recovered original.
+- Stage names follow the current reconstructed roadmap in `docs/docs/roadmap.md`; the original complete roadmap is not available here. Stage 8 owns provider validation and ingestion needed to close Stage 7 live pollution-aware routing. Stage 9 onward remains future work.
 
 ## Mandatory workflow and acceptance rules
 1. Before code: inspect actual tree, dependency manifest, config names, current router prefixes, DB models/migrations, existing tests and research docs. Compare stage requirements to implemented work. List existing files to reuse, files to edit, minimum new files, and blockers. File names below are proposed unless known; reuse existing equivalents instead of creating duplicate modules. Never claim repository inspection if no access; request only missing snippets necessary for the current task.
@@ -131,7 +131,7 @@ ETL, strict CSV, Pydantic, composite unique keys, upsert, savepoints, CLI, recon
 
 ## Stage 04 — Venue management and discovery API
 
-**Status / evidence:** Reconstructed; next in current baseline.
+**Status / evidence:** Catalog list/detail routes are implemented; tests were added but not run in the current pass. See `docs/docs/stages/stage-04.md`.
 
 **Objective:** Expose safe, read-oriented venue catalog operations; keep owner submission in Stage 9.
 
@@ -157,7 +157,7 @@ Pydantic response models, pagination, query parameters, SQL filters, dependency 
 
 ## Stage 05 — Geospatial engine
 
-**Status / evidence:** Stage name supported by prior discussions.
+**Status / evidence:** Core implementation exists; manual query-plan/privacy checks remain. See `docs/docs/stages/stage-05.md`.
 
 **Objective:** Find candidate venues near a user and compute geodesic distances in meters.
 
@@ -182,7 +182,7 @@ Geodesic vs planar distance, SRID, GiST, ST_DWithin, ST_Distance, EXPLAIN.
 
 ## Stage 06 — Scoring and recommendation engine
 
-**Status / evidence:** Stage name supported by prior discussions.
+**Status / evidence:** Core implementation exists; reconcile current policy with research and run tests before declaring validation complete. See `docs/docs/stages/stage-06.md`.
 
 **Objective:** Rank suitable candidate venues transparently using known evidence and user preferences.
 
@@ -209,7 +209,7 @@ Normalization, weighted scoring, uncertainty, invariants, deterministic ranking,
 
 ## Stage 07 — Routing agent
 
-**Status / evidence:** Prior branch discussed implementation; provider reliability remains unresolved.
+**Status / evidence:** Core route exposure and agent tools exist; live provider reliability and fresh PM2.5 route validation remain open. See `docs/docs/stages/stage-07.md`.
 
 **Objective:** Provide route distance, travel duration and geometry for candidate venues using a verified provider.
 
