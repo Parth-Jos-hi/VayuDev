@@ -2,9 +2,33 @@
 
 This guide maps the implementation that is currently in `backend/` to checks a developer can run locally. It is a test plan and execution record template, not a test report. All result fields below start as **NOT RUN**. The repository tests, API calls, database queries and external providers were not run while preparing this guide. Record the command, date, exit code, actual count/output and any issue before changing a status.
 
+## Final testing roadmap
+
+Track progress against this fixed 17-check roadmap. The guide starts at **0 / 17 completed (0%)**; update the count only when a check has recorded evidence and a status.
+
+| ID | Check |
+|---|---|
+| T0 | Environment setup and test collection |
+| T1 | Stage 0 — Application foundation |
+| T2 | Stage 1 — Database and migrations |
+| T3 | Stage 2 — Authentication and authorization |
+| T4 | Stage 3 — Venue ingestion |
+| T5 | Stage 4 — Catalog and detail APIs |
+| T6 | Stage 5 — Geospatial engine |
+| T7 | Existing air-quality pipeline regression |
+| T8 | Stage 6 — Scoring and recommendations |
+| T9 | Stage 7 — Routing and exposure |
+| T10 | Stage 7 — Agent system |
+| T11 | Complete automated regression suite |
+| T12 | Manual API testing |
+| T13 | Database and spatial performance validation |
+| T14 | External provider validation |
+| T15 | Research-policy reconciliation |
+| T16 | Final documentation and Stage 8 handoff |
+
 ## How to use this guide
 
-Work one stage and one substage at a time. Start with the targeted unit tests, then integration tests against a dedicated disposable PostgreSQL/PostGIS database, then API tests, and finally the manual checks for that stage. Do not point the test environment at production or a database containing user data. `backend/tests/conftest.py` wraps DB tests in an outer transaction and rolls it back, but that fixture is not a substitute for a dedicated test database: schema creation, extensions, connection setup, or code outside the fixture can still have effects.
+Work one roadmap check at a time. T0 collection happens before any test execution. Then run targeted unit tests, integration tests against a dedicated disposable PostgreSQL/PostGIS database, API tests, and finally that stage's manual checks. Do not point the test environment at production or a database containing user data. `backend/tests/conftest.py` wraps DB tests in an outer transaction and rolls it back, but that fixture is not a substitute for a dedicated test database: schema creation, extensions, connection setup, or code outside the fixture can still have effects.
 
 Run `pytest --collect-only` yourself when ready to get the current count. Do not use a historical count as the current count. Existing notes elsewhere mention old results; those describe earlier runs only and do not certify this checkout.
 
@@ -58,9 +82,22 @@ python -c "from app.main import app; print(app.title); print(len(app.routes))"
 
 For manual startup, in the backend directory run `python -m uvicorn app.main:app --reload`; then inspect `/api/v1/health`, `/docs`, `/redoc`, and `/openapi.json` on the local server. Stop the server with Ctrl+C. App import may require local environment values; never put those values in the command text or output.
 
-### Stage 1 — authentication and user boundary
+### Stage 1 — database and migrations
 
-**Intent:** validate JWT requirements and protected endpoint behavior without using real user credentials in automated tests.
+**Intent:** confirm the configured test database identity, PostGIS availability, and Alembic's current revision/head relationship before database-backed tests. These two Alembic commands are status checks; they do not apply migrations. `alembic current` connects to the configured database, so run it only after privately verifying the target is the disposable test database. `alembic heads` reads repository migration files and does not require a database connection.
+
+From the backend directory:
+
+```powershell
+python -m alembic current
+python -m alembic heads
+```
+
+Then use the read-only identity and PostGIS SQL in the database section below. Record whether the current revision matches the expected head. Do not run `alembic upgrade`, downgrade, revision, or migration repair commands as part of this validation pass.
+
+### Stage 2 — authentication and authorization
+
+**Intent:** validate JWT requirements, current-user identity, role checks, profile ownership, and protected endpoint behavior without using real user credentials in automated tests.
 
 Targeted tests: `tests/unit/test_jwt.py`, `tests/unit/test_permissions.py`, `tests/unit/test_user_schemas.py`, `tests/api/test_auth.py`.
 
@@ -69,18 +106,6 @@ python -m pytest tests\unit\test_jwt.py tests\unit\test_permissions.py tests\uni
 ```
 
 Check accepted/rejected signature, issuer, audience, expiry, required claims, role, and missing bearer token cases as covered by the tests. Manual protected endpoint checks should use a disposable Supabase test user and a short-lived token generated locally. Keep the token in a local environment variable or secret store and never place it in shell history, screenshots, issue text, or this report.
-
-### Stage 2 — authorization and profile access
-
-**Intent:** verify caller identity and role-gated behavior, including denial when a different user's identity is supplied.
-
-Targeted tests: `tests/api/test_auth.py`, `tests/unit/test_permissions.py`, `tests/unit/test_user_schemas.py`; inspect `backend/app/core/security/` and the auth API before any manual check.
-
-```powershell
-python -m pytest tests\unit\test_permissions.py tests\unit\test_user_schemas.py tests\api\test_auth.py -v
-```
-
-Manual checks should cover `/api/v1/auth/me` with no token, an invalid token, and a valid test token; `/api/v1/auth/test-admin` should deny a normal test user and allow only the intended admin fixture/identity. Verify that changing a user ID in a request cannot read or modify another user's profile. Do not make manual writes against a shared database.
 
 ### Stage 3 — venue source ingestion and persistence
 
@@ -123,6 +148,17 @@ python -m pytest tests\integration\test_geospatial.py tests\integration\test_air
 
 Manual protected endpoints include `GET /api/v1/venues/nearby`, `/api/v1/venues/{uuid}/air-quality`, and `/api/v1/air-quality/stations`, `/stations/nearby`, `/stations/{uuid}`, `/stations/{uuid}/aqi`, `/sensors`, `/latest`, `/measurements`, and `/status`. Verify units/timestamps, empty-result behavior, bounded pagination, stable ordering for ties, and no row outside the requested radius. This stage's read API checks do not imply that current air-quality observations are fresh or complete.
 
+### T7 roadmap check — existing air-quality pipeline regression
+
+This is a cross-stage regression checkpoint for the existing pipeline, separate from the Stage 5 read API checks and Stage 6 scoring checks. It covers provider parsing, normalization, validation, ingestion persistence, and job control using the current modules:
+
+```powershell
+python -m pytest tests\unit\test_openaq.py tests\unit\test_air_quality_normalizer.py tests\unit\test_air_quality_validator.py tests\unit\test_air_quality_config.py tests\unit\test_sync_air_quality_job.py -v
+python -m pytest tests\integration\test_air_quality_ingestion.py tests\integration\test_air_quality_models.py tests\integration\test_air_quality_repository_integration.py -v
+```
+
+These automated tests should use fake/provider fixtures and the disposable DB. A live OpenAQ request is a separate provider qualification item (T14), not a prerequisite for this mocked regression command.
+
 ### Stage 6 — scoring, eligibility, AQI, and recommendation policy
 
 **Intent:** check explicit missing/stale/coverage states, station eligibility and independence, confidence, stable ranking/ties, explainability, and AQI readiness boundaries. Scores are research-derived outdoor evidence proxies; they are not health/safety claims or an indoor measurement.
@@ -155,7 +191,7 @@ Manual protected route request: `POST /api/v1/routing/compare` with distinct val
 
 Manual agent request: protected `POST /api/v1/agent/chat` with `{"message":"..."}`. Verify no-token rejection, bounded safe response, unavailable optional LLM behavior, and that returned tool names are in the registered allowlist. Do not give the agent secrets or request destructive operations.
 
-Current coverage gap: unit tests now directly exercise exposure duration weighting, the no-station/no-proxy case, and invalid geometry/distance. Provider live reliability, long-distance dateline/polar route exposure, multi-provider outage behavior, and user-facing route usability remain outside demonstrated automated coverage. Do not mark them passed based only on mocked tests.
+Current coverage gap: unit tests now directly exercise exposure duration weighting, the no-station/no-proxy case, and invalid geometry/distance. Provider live reliability, long-distance dateline/polar route exposure, multi-provider outage behavior, and user-facing route usability remain outside demonstrated automated coverage. Do not mark them passed based only on mocked tests. Live pollution-aware route ranking against changing real observations is explicitly deferred until Stage 8 ingestion exists and is validated; track it as **T16 handoff / Stage 8 deferred**, not as a Stage 7 pass.
 
 ## API manual request examples
 
@@ -235,6 +271,34 @@ ORDER BY source;
 ```
 
 Use the `ST_DWithin(geography, geography, distance_meters)` behavior documented by PostGIS when reviewing spatial filters. If the plan needs review, inspect a read-only SELECT with `EXPLAIN (ANALYZE, BUFFERS)` only on the disposable test database; `ANALYZE` in this form executes the SELECT and may take time. Check that a spatial GiST index is actually present and used for representative data, rather than assuming an index from schema declarations. Do not export row-level contact, user, or token data.
+
+Representative plan queries matching the repository's venue and station spatial filter shape (coordinates are longitude, latitude in `ST_MakePoint`; the distance argument is meters for geography):
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT v.id,
+       ST_Distance(v.location, q.point) AS distance_m
+FROM venues AS v
+CROSS JOIN (
+    SELECT ST_SetSRID(ST_MakePoint(77.2090, 28.6139), 4326)::geography AS point
+) AS q
+WHERE ST_DWithin(v.location, q.point, 5000)
+ORDER BY distance_m, v.id
+LIMIT 20;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT s.id,
+       ST_Distance(s.location, q.point) AS distance_m
+FROM air_quality_stations AS s
+CROSS JOIN (
+    SELECT ST_SetSRID(ST_MakePoint(77.2090, 28.6139), 4326)::geography AS point
+) AS q
+WHERE ST_DWithin(s.location, q.point, 10000)
+ORDER BY distance_m, s.id
+LIMIT 20;
+```
+
+Record actual rows, buffers, elapsed time, and whether the plan used the expected spatial index. Tiny fixtures can legitimately choose a sequential scan; for performance acceptance, use a representative non-production-sized test dataset and compare the plan with the index inventory above. Do not add/update indexes as part of this read-only check.
 
 ## Provider credentials and manual live checks
 
