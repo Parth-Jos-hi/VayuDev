@@ -1,0 +1,164 @@
+VayuDev - Implementation Status Through Stage 7
+Repository review date: 31 December 2026
+
+SCOPE AND HOW TO READ THIS REPORT
+---------------------------------
+This report compares the current repository files with the new documentation in
+docs/docs/. It distinguishes code that exists from completion claims written in
+documents. No test suite, live API request, database command, or provider check
+was run while preparing this report.
+
+The documentation package has a status conflict: docs/docs/project-status.md
+says the current checkpoint is Stages 0-3 and Stage 4 is next. The file
+docs/stage-07-remaining-work.txt says Stage 7 routing and agent implementation
+is complete, with live route exposure validation still outstanding. The stage
+plans for Stages 4-7 mostly describe requirements and proposed paths; they do
+not independently prove those gates passed. The repository itself contains
+working implementation code for geospatial discovery, scoring, routing, and
+agent tools.
+
+IMPLEMENTED CAPABILITIES FOUND IN THE REPOSITORY
+------------------------------------------------
+
+Stage 0 - Project foundation
+Status in docs: Confirmed complete.
+Repository evidence: backend/app/main.py is the FastAPI entry point and mounts
+the API routers. backend/pyproject.toml and backend/.env.example provide the
+backend dependency and configuration setup. A health endpoint is present at
+/api/v1/health.
+
+Stage 1 - Database foundation
+Status in docs: Confirmed complete.
+Repository evidence: backend/app/db/session.py and backend/app/db/base.py
+provide database/session foundations. SQLAlchemy models are under
+backend/app/db/models/. Alembic configuration and migrations are under
+backend/alembic.ini and backend/migrations/versions/.
+
+Stage 2 - Authentication and authorization
+Status in docs: Confirmed complete.
+Repository evidence: JWT/authentication and permissions are implemented in
+backend/app/core/security/ and backend/app/core/dependencies.py. API routers
+use the current-user dependency. Related tests include
+backend/tests/api/test_auth.py, backend/tests/unit/test_jwt.py, and
+backend/tests/unit/test_permissions.py.
+
+Stage 3 - Venue data ingestion
+Status in docs: Confirmed complete by user in docs/docs/stages/stage-03.md.
+Repository evidence: venue import, transformation, loading, and reconciliation
+code is present in backend/app/integrations/venue_dataset.py,
+backend/app/services/venue_transformer.py,
+backend/app/services/venue_ingestion_service.py,
+backend/app/services/venue_loader.py, and backend/app/jobs/. Supporting tests
+are in backend/tests/unit/ and backend/tests/integration/.
+
+Stage 4 - Venue management and discovery API (as numbered in the new stage plan)
+Implementation found: Nearby venue discovery exists at GET /api/v1/venues/nearby
+in backend/app/api/venues.py. Venue air-quality context and venue scoring
+endpoints also exist. There is no evident general venue catalog list/detail
+endpoint matching the Stage 4 plan's requested name/category/access/status
+filters and detail-by-ID contract.
+Assessment: Partial against the new Stage 4 completion gate. The nearby API is
+implemented, but the planned catalog list/detail feature should be confirmed or
+completed before marking this numbered stage fully done.
+
+Stage 5 - Geospatial engine
+Implementation found: Coordinate and radius schemas are in
+backend/app/schemas/geospatial.py; spatial repository reads are in
+backend/app/db/repositories/spatial.py and
+backend/app/db/repositories/venues.py; service orchestration is in
+backend/app/services/venue_service.py; and the nearby route is in
+backend/app/api/venues.py. Integration/API/unit test files for geospatial work
+are present.
+Assessment: The requested nearby search and spatial data-access capability is
+implemented in the repository. The new stage plan calls for representative
+query-plan and privacy checks; this report did not rerun those checks.
+
+Stage 6 - Scoring and recommendation engine
+Implementation found: AQI, aggregation, spatial estimation, confidence,
+suitability, and ranking code are under backend/app/services/scoring/. The
+orchestration is in backend/app/services/recommendation_service.py and the
+recommendations API is in backend/app/api/recommendations.py. Scoring and
+recommendation tests exist under backend/tests/.
+Assessment: Core deterministic scoring and recommendation capabilities are
+implemented. The new stage plan's original-policy/versioning and acceptance
+evidence should be reconciled with the actual code and research before claiming
+every policy gate is satisfied. No tests were rerun for this report.
+
+Stage 7 - Routing agent
+Implementation found: Valhalla HTTP integration is in
+backend/app/clients/valhalla.py. Route geometry, exposure, ranking, and
+orchestration are in backend/app/services/routing/. The authenticated route
+endpoint is backend/app/api/routing.py. Agent tool schemas/registry and
+execution are in backend/app/agents/tool_registry.py,
+backend/app/services/agent_service.py, and backend/app/api/agent.py. Relevant
+route and agent tests are present under backend/tests/api/ and
+backend/tests/unit/.
+Assessment: Routing and agent backend functionality is implemented. The
+separate completion gate for useful live pollution-aware route ranking is NOT
+closed by the available evidence. docs/stage-07-remaining-work.txt says fresh
+PM2.5 evidence was unavailable during route checks and reports 841 tests passed;
+that result is recorded as a documentation claim and was not rerun here.
+
+WHAT REMAINS THROUGH STAGE 7, ACCORDING TO THE NEW DOCUMENTS
+------------------------------------------------------------
+
+1. Reconcile the status baseline. Update docs/docs/project-status.md after
+   comparing it with the actual repository and the Stage 7 remaining-work note.
+   The docs README itself says this is a documentation package rather than a
+   repository snapshot, and warns that proposed paths/statuses need verification.
+
+2. Stage 4: Decide whether the planned general venue catalog list/detail API is
+   required in addition to the existing nearby endpoint. If required, implement
+   and document bounded filters, stable pagination, response labels, and tests.
+
+3. Stage 5: Keep evidence for coordinate/radius validation, spatial query
+   behavior, index use, and location privacy current. These checks were not
+   repeated during this repository review.
+
+4. Stage 6: Reconcile scoring policy requirements in docs/docs/stages/stage-06.md
+   with the existing implemented scoring rules and research. Preserve missing,
+   stale, restricted, and uncertain states; record the actual validation/tests
+   before changing the stage status.
+
+5. Stage 7 live data/provider gates (explicitly listed in
+   docs/stage-07-remaining-work.txt and docs/stage-07-cpcb-api-research.txt):
+   - Select and validate a live air-quality source with useful coverage around
+     actual VayuDev routes.
+   - Confirm PM2.5 field meaning, concentration units, averaging period,
+     timestamp timezone, refresh cadence, quality semantics, API limits, and
+     licensing before using CPCB data as concentration evidence.
+   - Implement provider-specific CPCB client/parser/ingestion if CPCB is chosen.
+     Current ingestion code is OpenAQ-specific; CPCB ingestion is not present.
+   - Establish stable CPCB station/sensor identities, safe key handling, field
+     parsing (including NA), deterministic pagination, deduplication, and
+     validated observation timestamps.
+   - Collect enough valid observations to meet the existing 24-hour scoring
+     window, minimum coverage, and one-hour freshness requirements.
+   - Measure station proximity to real sampled route geometry, then validate
+     route exposure, coverage, confidence, and lower-exposure ranking end to
+     end. Do not treat absent/stale readings as zero.
+   - Until those checks pass, keep route air-quality evidence insufficient and
+     describe route exposure as an outdoor concentration proxy, not inhaled
+     dose or a health-safety result.
+
+RESEARCH MATERIALS FOUND
+------------------------
+Routing research files include research/routing_performance_test.py,
+research/routing_performance_results.csv, research/routing_error_test.py,
+research/routing_error_test_results.csv, research/batch_routing_test.py,
+research/batch_routing_results.csv, research/test_valhalla_api.py, and
+research/test_route.geojson. CPCB-related material includes
+research/check_cpcb_source_availability.py and the detailed current notes in
+docs/stage-07-cpcb-api-research.txt. The research notes say no saved real route
+geometry was used to establish CPCB coverage near actual routes; the presence
+of a test GeoJSON file alone does not establish that coverage gate.
+
+OVERALL CONCLUSION
+------------------
+The repository contains substantial implementation through Stage 7, including
+geospatial discovery, venue scoring/recommendations, Valhalla route comparison,
+and agent tool calling. Stages 0-3 are marked complete in the new stage docs.
+Stages 5-7 have their main code present. Stage 4's specific catalog list/detail
+gate and Stage 7's live pollution-evidence/provider validation remain open or
+need explicit evidence. The new project-status document is stale relative to
+the repository and should be updated after these differences are reviewed.
