@@ -1,6 +1,6 @@
 # Stage 5 — Geospatial engine
 
-**Status / evidence:** Core implementation is present in the repository. Coordinate/query schemas, PostGIS geography queries, venue service, authenticated routes, and unit/integration/API tests exist. Tests and representative live query plans were not run for this audit.
+**Status / evidence (2026-12-31):** Geospatial unit/integration/API regressions passed. With the 2,539-row venue dataset, representative `EXPLAIN (ANALYZE, BUFFERS)` queries used the venue GiST index; radius and category filters returned expected data, and top-20 ordering matched an independent haversine comparison within 5.646 m. The AQ station table remains empty, so representative station performance is not established.
 
 **Objective:** Find candidate venues near a user and compute geodesic distances in meters.
 
@@ -18,7 +18,7 @@
 - `backend/tests/unit/test_geospatial_schemas.py`, `backend/tests/integration/test_geospatial.py`, `backend/tests/api/test_geospatial_api.py`.
 
 ### Completion gate
-Implementation includes bounded WGS84 input, `ST_DWithin`, distance ordering with UUID tie-break, and response limits. Re-run tests and read-only representative `EXPLAIN (ANALYZE, BUFFERS)` before claiming current query-plan performance. The application code inspected here does not log request coordinates; confirm deployment/proxy access-log redaction separately.
+Implementation includes bounded WGS84 input, `ST_DWithin`, distance ordering with UUID tie-break, and response limits. Re-run tests and read-only representative `EXPLAIN (ANALYZE, BUFFERS)` before claiming current query-plan performance. The application code does not log request coordinates in inspected application-level paths. The local smoke server disabled access logging; deployment/proxy access-log redaction remains to be confirmed.
 
 ### Learning topics
 Geodesic vs planar distance, SRID, GiST, ST_DWithin, ST_Distance, EXPLAIN.

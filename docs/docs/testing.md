@@ -1,10 +1,10 @@
 # VayuDev stages 0–7 testing and validation guide
 
-This guide maps the implementation that is currently in `backend/` to checks a developer can run locally. It is a test plan and execution record template, not a test report. All result fields below start as **NOT RUN**. The repository tests, API calls, database queries and external providers were not run while preparing this guide. Record the command, date, exit code, actual count/output and any issue before changing a status.
+This guide maps the implementation in `backend/` to checks and records the validation completed on 31 December 2026. It separates automated results from manual, policy and representative-data gates that remain open. Record sanitized evidence only; never include credentials or tokens.
 
 ## Final testing roadmap
 
-Track progress against this fixed 17-check roadmap. The guide starts at **0 / 17 completed (0%)**; update the count only when a check has recorded evidence and a status.
+Track progress against this fixed 17-check roadmap. Current completed checks: **13 / 17 (76%)**. T12–T15 remain blocked or pending for the reasons in the execution checklist.
 
 | ID | Check |
 |---|---|
@@ -327,6 +327,8 @@ First classify each dependency as not configured, configured but not tested, moc
 
 Current docs do not establish that any provider secret is correctly provisioned in the developer's environment. Do not paste secret values into this checklist. Report only names/status, and redact account identifiers if they identify a person or organization.
 
+Provider policy references reviewed 2026-12-31: OpenAQ documents 60 requests/minute and 2,000/hour for general free use, with key-scoped limits and rate headers; repeated over-limit use can lead to temporary or permanent restriction. See [OpenAQ rate limits](https://docs.openaq.org/using-the-api/rate-limits) and [OpenAQ terms](https://docs.openaq.org/about/terms). Valhalla describes its public FOSSGIS demo as fair-use/rate-limited and asks applications published to end users to notify maintainers and include an identifying `X-Client-Id`; see [Valhalla demo server guidance](https://github.com/valhalla/valhalla#demo-server). These are provider policy references, not measured quotas for this app.
+
 **Smoke testing and qualification are separate.** A single optional Valhalla smoke request is a connectivity check only. T14 is the required provider qualification gate before accepting a provider-dependent release: record provider identity/base URL, terms and rate limits, sanitized request/response evidence, timeout/retry/error behavior, and whether the result meets the application contract. OpenAQ live qualification likewise requires its key and an explicitly authorized low-volume request. If external live access is unavailable, mark T14 **BLOCKED** with the reason; mocked automated tests do not satisfy this gate. T14 qualification does not validate live pollution-aware ranking: that remains deferred to Stage 8 ingestion and T16 handoff.
 
 ## Common failure diagnosis
@@ -342,29 +344,37 @@ Current docs do not establish that any provider secret is correctly provisioned 
 
 ## Execution checklist and result record
 
-The fixed roadmap has exactly 17 completion checks. All begin **NOT RUN**. Use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` only after recording evidence. Preserve command output locally but redact connection details and tokens before sharing. Add substage commands/results to each corresponding row's evidence field.
+The fixed roadmap has exactly 17 completion checks. Use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` only when the evidence supports that status. Preserve command output locally but redact connection details and tokens.
+
+**Execution record, 2026-12-31:** T0 collected 864 tests. Unit tests passed 696/696, API and health tests passed 76/76, integration tests passed 92/92, and the full suite passed 864/864 in 245.48 seconds. The dedicated Supabase test project was confirmed distinct from the earlier project and initially empty. PostGIS 3.3.7 was enabled and migrations reached head `613f09a21d45`. The existing venue discovery/import job loaded 2,539 rows from `data/processed/vayudev_master_facilities.csv`; reconciliation found 2,539 expected/stored, zero rejected, missing, unexpected, or mismatched rows, and zero duplicate OSM identities. The source CSV was not modified.
+
+A local API smoke pass returned health 200; public catalog 200 with 2,539 total rows; category, access, verification, and combined filters 200; malformed UUID 422; unknown UUID 404; detail 200 without internal/private fields; and search 200. Nearby, station/AQ, score, recommendations, routing, agent, current-user, and admin requests without a token returned 401. No valid disposable-user token was available, so authenticated manual success flows were not run.
+
+Read-only query plans used the venue GiST index on representative data. The 5 km venue query returned 255 rows in 1.522 ms (225 shared buffers); category-filtered 5 km query returned 113 rows in 0.938 ms. A 1 km query returned 4 rows in 0.169 ms. A 500 m query returned no rows and took 142.547 ms on its cold run. Catalog, name-search, and nearby endpoint/repository timings were measured over the remote session pooler; latency includes network/database overhead and is not a production SLA. Top-20 spatial order matched an independent haversine check, with at most 5.646 m distance-method difference. GiST indexes exist for both venues and stations, but the station table is empty, so representative station performance remains unverified. Recommendation evaluation returned `insufficient_evidence` because no AQ observations/stations were ingested; all 255 candidates were unscored.
+
+One low-volume live request each succeeded for OpenAQ (one page, 100 locations), Valhalla (one route), and the configured LLM provider (one minimal request). These prove connectivity only. Broader reliability, terms and operational qualification are not complete. Valhalla's public demo has fair-use expectations; its project documentation asks deployed end-user applications to identify themselves with `X-Client-Id` and notify maintainers. The current client does not add that header, so do not send production traffic to the demo endpoint.
 
 | ID | Validation | Status | Date / exit code / actual evidence |
 |---|---|---|---|
-| T0 | Environment setup and full suite test collection | NOT RUN | |
-| T1 | Stage 0 application foundation | NOT RUN | |
-| T2 | Stage 1 database and migration status | NOT RUN | |
-| T3 | Stage 2 authentication and authorization | NOT RUN | |
-| T4 | Stage 3 venue ingestion | NOT RUN | |
-| T5 | Stage 4 catalog and detail APIs | NOT RUN | |
-| T6 | Stage 5 geospatial engine | NOT RUN | |
-| T7 | Air-quality provider parsing, normalization, validation and ingestion regression | NOT RUN | |
-| T8 | Stage 6 scoring and recommendations | NOT RUN | |
-| T9 | Stage 7 routing and exposure | NOT RUN | |
-| T10 | Stage 7 agent system | NOT RUN | |
-| T11 | Complete automated regression suite | NOT RUN | |
-| T12 | Manual API testing | NOT RUN | |
-| T13 | Read-only database and spatial performance validation | NOT RUN | |
-| T14 | Required external provider qualification gate | NOT RUN | |
-| T15 | Research-policy reconciliation | NOT RUN | |
-| T16 | Final documentation and Stage 8 handoff, including deferred live pollution-aware route ranking | NOT RUN | |
+| T0 | Environment setup and full suite test collection | PASS | 2026-12-31; Python 3.14.6; pip check clean; pytest 9.2.0; 864 collected |
+| T1 | Stage 0 application foundation | PASS | Health API smoke 200; health test included in passing API suite |
+| T2 | Stage 1 database and migration status | PASS | Isolated test project; PostGIS 3.3.7; current/head `613f09a21d45` |
+| T3 | Stage 2 authentication and authorization | PASS | JWT/permission/API regression passed; valid-user manual flow tracked separately in T12 |
+| T4 | Stage 3 venue ingestion | PASS | Full suite passed; 2,539-row import reconciled with zero differences |
+| T5 | Stage 4 catalog and detail APIs | PASS | Automated regressions and public smoke passed; filters, pagination, 422/404 and field omission checked |
+| T6 | Stage 5 geospatial engine | PASS | Automated regressions passed; populated venue GiST plans and distance ordering checked |
+| T7 | Air-quality provider parsing, normalization, validation and ingestion regression | PASS | OpenAQ, normalization, validator and ingestion unit/integration regressions passed |
+| T8 | Stage 6 scoring and recommendations | PASS | Scoring/AQI/recommendation unit, integration and API regressions passed; empty AQ data correctly gave insufficient evidence |
+| T9 | Stage 7 routing and exposure | PASS | Routing/exposure unit and API regressions passed; one Valhalla smoke route succeeded |
+| T10 | Stage 7 agent system | PASS | Agent unit/API regressions passed; one minimal LLM provider request succeeded |
+| T11 | Complete automated regression suite | PASS | `python -m pytest tests/ -q`: 864 passed in 245.48 seconds |
+| T12 | Manual API testing | BLOCKED | Public and no-token checks done; authenticated success checks require a local disposable-user token |
+| T13 | Database and spatial performance validation | BLOCKED | Venue plans and timings completed; station table has no rows, preventing representative AQ spatial validation |
+| T14 | External provider qualification | BLOCKED | One smoke each succeeded; terms/rate/reliability qualification remains, and public Valhalla demo is not production-qualified |
+| T15 | Research-policy reconciliation | BLOCKED | Research caveats recorded; scoring-weight approval/version record and official AQI eligibility remain unresolved |
+| T16 | Final documentation and Stage 8 handoff, including deferred live pollution-aware route ranking | PASS | This record updated; live pollution-aware route ranking is explicitly deferred until Stage 8 ingestion |
 
-Live pollution-aware route ranking against changing real observations is explicitly **deferred until Stage 8**. It must not be recorded as a Stage 7 pass; at the Stage 8 handoff, define and execute a validation based on validated ingested evidence.
+Live pollution-aware route ranking against changing real observations is explicitly **deferred until Stage 8**. It is not a Stage 7 pass; validate it only after Stage 8 supplies qualified, fresh, spatially relevant data.
 
 ## Full suite and report commands
 
@@ -375,4 +385,4 @@ Run only after the targeted stage checks and only with the disposable DB configu
 python -m pytest tests\ -v
 ```
 
-Record the count from T0 and the actual passed/failed/skipped/error counts from this command. Do not substitute earlier historical counts. `alembic current` and `alembic heads` are included as Stage 1 read-only migration-status checks; do not run migration-application commands as part of this guide.
+The current run recorded 864 collected and 864 passed, with no failures or skips. For future runs, record counts from actual pytest output; do not substitute historical counts. `alembic current` and `alembic heads` are migration-status checks. Migration application is only appropriate for a verified disposable test database.

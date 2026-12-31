@@ -22,6 +22,18 @@ PostgreSQL with PostGIS geography POINT SRID 4326 and spatial index. Earlier mig
 
 CSV has 24 fields; mapping changes access→raw_access, access_classification→access_type, lat/lon→location. `address` not sourced by baseline CSV. Upsert unique constraint reported `uq_venues_osm_identity`. Refresh updates source-owned metadata and location, last_synced_at, updated_at; selected NULL metadata preserves existing non-null values; do not overwrite independent verification, ownership, priority or address. Preserve UUID. New shop category requires approved constraint migration (Stage 9).
 
+## Test database validation record (2026-12-31)
+
+The separately configured Supabase test project was confirmed distinct from
+the earlier project and initially had no venue or station rows. PostGIS 3.3.7
+was enabled and Alembic was advanced to head `613f09a21d45` under the user's
+explicit testing authorization. The existing venue discovery/import job then
+loaded 2,539 rows from the processed CSV; reconciliation reported 2,539
+expected/stored, zero rejected, missing, unexpected, or mismatched rows, and
+zero duplicate OSM identities. The source CSV was not changed. The station
+and observation tables remain empty. Full evidence and performance results
+are in [testing.md](testing.md).
+
 ## Proposed additive logical schema (not migration-ready SQL)
 Inspect existing auth/owner models before introducing any table. All identifiers, constraints and on-delete policies must be agreed and mapped to actual models. UUID PK unless provider natural identity; timestamp columns timestamptz; explicit FK/index for common lookups; no destructive cascade on audit evidence by default.
 

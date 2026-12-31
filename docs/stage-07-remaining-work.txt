@@ -6,6 +6,16 @@ execution are present. The new Stage 4 venue catalog routes were also added to
 the same application. The 841-test count below is historical documentation; no
 tests were run in this audit. Do not treat it as a current pass result.
 
+Current execution update ? 2026-12-31
+The earlier 841-test count and statements that no tests were run below are
+historical and superseded by this checkpoint: 864 tests collected and passed
+(696 unit, 76 API/health, 92 integration; full suite 245.48 seconds). The
+isolated test project was migrated, populated with 2,539 venue rows and
+reconciled with zero differences. One low-volume Valhalla route succeeded, but
+no AQ station/observation data exists in that test DB. Thus live pollution-aware
+ranking remains deferred to Stage 8. Detailed fresh evidence is in
+`docs/docs/testing.md` and `docs/implementation-status-through-stage-07.txt`.
+
 Status
 - Core routing and agent backend implementation is complete; production
   provider reliability and live pollution-aware route ranking are not validated.

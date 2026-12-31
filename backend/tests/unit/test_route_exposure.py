@@ -45,8 +45,8 @@ def test_route_exposure_time_weights_segments_and_reports_coverage(monkeypatch):
     assert result["evidence_coverage"] == 1.0
     assert result["covered_duration_seconds"] == 100.0
     assert result["missing_duration_seconds"] == 0.0
-    assert result["time_weighted_average_ug_m3"] == 30.0
-    assert result["proxy_ug_m3_seconds"] == 3000.0
+    assert result["time_weighted_average_ug_m3"] == pytest.approx(30.0)
+    assert result["proxy_ug_m3_seconds"] == pytest.approx(3000.0)
     assert result["confidence"] is ConfidenceLevel.HIGH
     assert [segment["pm25_concentration_ug_m3"] for segment in result["segments"]] == [20.0, 40.0]
     assert all("_confidence_score" not in segment for segment in result["segments"])

@@ -1,6 +1,6 @@
 # Stage 6 — Scoring and recommendation engine
 
-**Status / evidence:** Deterministic AQI, aggregation, spatial estimation, confidence, suitability, ranking and API implementation exists. The current policy is implemented but its approval/version record is not established by the new research-policy document. Historical research supports caution and does not prove current accuracy or indoor conditions. Tests were not run for this audit.
+**Status / evidence (2026-12-31):** Scoring, AQI, aggregation, spatial estimation, confidence, suitability, ranking and API tests passed in the full 864-test suite. With no AQ stations/observations loaded, recommendations reported `insufficient_evidence` and did not assign an environmental signal. The code policy is unchanged; approval/version and official AQI eligibility remain unresolved. Historical research does not prove current accuracy or indoor conditions.
 
 **Objective:** Rank suitable candidate venues transparently using known evidence and user preferences.
 
@@ -20,7 +20,7 @@
 - `backend/tests/unit/test_aqi.py`, `test_air_quality_aggregation.py`, `test_spatial_estimation.py`, `test_confidence.py`, `test_venue_scoring.py`, `test_recommendation_ranking.py`, `test_recommendation_service.py`, `backend/tests/integration/test_scoring.py`, and `backend/tests/api/test_scoring_api.py`.
 
 ### Completion gate
-Core deterministic ranking, explicit missing/stale states and explanations are implemented. Research files `research/d1`–`d7` show spatial uncertainty and historical ranking reversals; they do not validate destination or indoor air. `research/indian_aqi_methodology.json` and `research/aqi_readiness_summary.json` still mark official CPCB equivalence/eligibility unresolved. The implementation's policy record and current tests require owner review/run before marking the stage fully validated.
+Core deterministic ranking, explicit missing/stale states and explanations are implemented. Research files `research/d1`–`d7` show spatial uncertainty and historical ranking reversals; they do not validate destination or indoor air. `research/indian_aqi_methodology.json` and `research/aqi_readiness_summary.json` still mark official CPCB equivalence/eligibility unresolved. Automated behavior is regression-validated. The implementation policy still requires an owner approval/version record before calling its weights policy-approved.
 
 ### Learning topics
 Normalization, weighted scoring, uncertainty, invariants, deterministic ranking, policy versioning.

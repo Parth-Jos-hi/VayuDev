@@ -59,6 +59,12 @@ facility access, health safety, or a better venue for a particular person.
 Outdoor AQI and route exposure must retain source, time, coverage, confidence,
 and limitation information. Missing or stale measurements remain insufficient.
 
-Code and saved research were inspected on 31 December 2026. The tests were not
-run as part of that inspection. Run the scoring/recommendation tests and record
-their actual output before marking the implementation regression-validated.
+Code and saved research were reviewed on 31 December 2026. The scoring,
+recommendation, AQI, confidence and API test groups passed as part of the
+864-test full suite (696 unit, 76 API/health, 92 integration). In a dedicated
+test database with 2,539 venues and no AQ stations or observations, recommendation
+handling correctly returned `insufficient_evidence`; no environmental score was
+inferred from missing data. This validates implementation behavior, not the
+scientific accuracy, calibration, official AQI eligibility, or suitability of
+the configured weights. The existing weight approval/version record remains
+unresolved and values were not changed.

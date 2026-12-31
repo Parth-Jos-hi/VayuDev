@@ -1,6 +1,6 @@
 # Stage 7 — Routing agent
 
-**Status / evidence:** Core Valhalla route comparison, PM2.5 exposure estimation, route ranking and authenticated agent tool execution are implemented in the repository. The configured public Valhalla demo is subject to fair-use limits; production reliability is not established. The Stage 7 remaining-work note reports that its earlier route checks had no usable fresh PM2.5 evidence and records 841 tests as a historical result. Neither live provider checks nor tests were rerun for this audit.
+**Status / evidence (2026-12-31):** Routing, exposure and agent unit/API regressions passed in the 864-test suite. One low-volume Valhalla route and one minimal LLM request succeeded; these are connectivity smokes, not reliability or production qualification. The test database has no air-quality observations, so live pollution-aware ranking remains unvalidated and is deferred until Stage 8 ingestion. The public Valhalla demo has fair-use expectations and is not a production availability commitment.
 
 **Objective:** Provide route distance, travel duration and geometry for candidate venues using a verified provider.
 
@@ -19,7 +19,7 @@
 - `backend/tests/unit/test_valhalla_client.py`, `test_routing_geometry.py`, `test_route_ranking.py`, `test_agent_registry.py`, `test_agent_service.py`, `test_http_client.py`, and `backend/tests/api/test_routing_api.py` and `test_agent_api.py`.
 
 ### Completion gate
-Mock-test files exist, but were not run in this audit. Live Valhalla reliability and live pollution-aware route ranking remain unvalidated. Route geometry, distance and duration may be returned without evidence; exposure stays unknown/insufficient when PM2.5 coverage is missing or stale. Stage 8 must validate CPCB/OpenAQ/Open-Meteo source semantics and build adequate history before the Stage 7 live exposure gate can close.
+Mocked provider and route/agent tests passed. Live Valhalla reliability and pollution-aware route ranking remain unvalidated. Route geometry, distance and duration may be returned without evidence; exposure stays unknown/insufficient when PM2.5 coverage is missing or stale. The Stage 7 live exposure gate is explicitly deferred: Stage 8 must validate provider semantics and build adequate fresh history before it can close. The current Valhalla client also needs an identifying `X-Client-Id` or another suitable endpoint before deployed end-user traffic uses the public demo.
 
 ### Learning topics
 HTTP clients, provider adapters, GeoJSON, timeouts, retries, rate limits, caching, degradation.
