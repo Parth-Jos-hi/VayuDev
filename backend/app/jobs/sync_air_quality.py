@@ -169,6 +169,7 @@ def _is_partial(result: AirQualityIngestionResult) -> bool:
             and not result.sensors_selected
         )
         or result.failed_windows
+        or discovery.station_errors
         or discovery.stations_skipped_invalid
         or discovery.sensors_rejected_invalid
     )

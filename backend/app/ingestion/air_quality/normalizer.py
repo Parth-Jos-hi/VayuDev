@@ -60,6 +60,13 @@ class MeasurementNormalizer:
                 "Sensor external ID is required"
             )
 
+        flags = record.get("flagInfo")
+        if flags is not None:
+            if not isinstance(flags, dict) or type(flags.get("hasFlags")) is not bool:
+                raise MeasurementNormalizationError("Invalid provider flag information")
+            if flags["hasFlags"]:
+                raise MeasurementNormalizationError("Observation flagged by provider")
+
         parameter = record.get("parameter")
         if not isinstance(parameter, dict):
             raise MeasurementNormalizationError(

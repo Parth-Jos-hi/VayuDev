@@ -385,4 +385,4 @@ Run only after the targeted stage checks and only with the disposable DB configu
 python -m pytest tests\ -v
 ```
 
-The current run recorded 864 collected and 864 passed, with no failures or skips. For future runs, record counts from actual pytest output; do not substitute historical counts. `alembic current` and `alembic heads` are migration-status checks. Migration application is only appropriate for a verified disposable test database.
+The 31 December 2026 baseline recorded 864 collected and 864 passed, with no failures or skips. The Stage 8 checkpoint run after future-dated observation rejection collected 865 and passed all 865 in 272.30 seconds, with no failures or skips. For future runs, record counts from actual pytest output; do not substitute historical counts. `alembic current` and `alembic heads` are migration-status checks. Migration application is only appropriate for a verified disposable test database.

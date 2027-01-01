@@ -7,7 +7,7 @@ from app.db.models.air_quality import AirQualityStation
 from app.db.repositories.air_quality_reads import AirQualityReads
 from app.schemas.scoring import EvidenceStatus, ConfidenceLevel
 from app.services.air_quality_reads import scoring_station_averages
-from app.services.routing.geometry import expanded_route_bounds, haversine_m
+from app.services.routing.geometry import expanded_route_bounds, haversine_m, line_distance_m
 from app.services.scoring.aggregation import POLLUTANTS, analytical_horizon
 from app.services.scoring.confidence import environmental_confidence
 from app.services.scoring.spatial_estimation import (
@@ -68,6 +68,8 @@ def calculate_route_exposure(
     horizon = analytical_horizon(as_of)
     averages = scoring_station_averages(repository, station_ids, horizon, as_of)
 
+    # Sampled chords can be shorter than the original winding route.
+    sampled_distance = line_distance_m(geometry)
     segments = []
     groups_cache = {}
     for index in range(1, len(geometry)):
@@ -88,7 +90,7 @@ def calculate_route_exposure(
         confidence = environmental_confidence(
             estimates, as_of, config.routing_station_radius_m, config,
         )
-        duration = route_duration_seconds * segment_distance / route_distance_m
+        duration = route_duration_seconds * segment_distance / sampled_distance
         concentration = pm25.concentration if pm25.status == EvidenceStatus.AVAILABLE else None
         segments.append({
             "distance_m": segment_distance,

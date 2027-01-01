@@ -180,3 +180,10 @@ def test_does_not_treat_aqi_as_a_pollutant_concentration():
 def test_rejects_malformed_measurements(record):
     with pytest.raises(MeasurementNormalizationError):
         MeasurementNormalizer().normalize(record, "sensor-1")
+
+
+@pytest.mark.parametrize("flags", [{"hasFlags": True}, {"hasFlags": "false"}, {}])
+def test_flagged_or_malformed_provider_quality_is_rejected(flags):
+    record = make_record() | {"flagInfo": flags}
+    with pytest.raises(MeasurementNormalizationError):
+        MeasurementNormalizer().normalize(record, "sensor-1")

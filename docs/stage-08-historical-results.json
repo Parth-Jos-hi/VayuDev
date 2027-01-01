@@ -1,0 +1,113 @@
+﻿{
+  "agent_station_aqi": "insufficient_data",
+  "as_of": "2026-11-14 00:00:00+00:00",
+  "source": "OpenAQ archived intervals",
+  "database": {
+    "repeat_upserts": 0,
+    "stations": 25,
+    "sensors": 49,
+    "accepted": 4339,
+    "upserted": 4339,
+    "excluded": {},
+    "latest": "2026-11-14 00:00:00+00:00",
+    "spatial_query": {
+      "Plan": {
+        "Node Type": "Index Scan",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Scan Direction": "Forward",
+        "Index Name": "idx_air_quality_stations_location",
+        "Relation Name": "air_quality_stations",
+        "Alias": "air_quality_stations",
+        "Startup Cost": 0.26,
+        "Total Cost": 27.48,
+        "Plan Rows": 1,
+        "Plan Width": 16,
+        "Actual Startup Time": 132.351,
+        "Actual Total Time": 132.376,
+        "Actual Rows": 3,
+        "Actual Loops": 1,
+        "Index Cond": "(location && _st_expand('0101000020E6100000C7D63384634D5340EDEEA600BDA33C40'::geography, '5000'::double precision))",
+        "Rows Removed by Index Recheck": 0,
+        "Filter": "((NOT is_mobile) AND st_dwithin(location, '0101000020E6100000C7D63384634D5340EDEEA600BDA33C40'::geography, '5000'::double precision, true))",
+        "Rows Removed by Filter": 3
+      },
+      "Planning Time": 0.562,
+      "Triggers": [],
+      "Execution Time": 132.447
+    }
+  },
+  "recommendations": {
+    "archive": {
+      "status": "provisional_only",
+      "eligible": 273,
+      "excluded": 0,
+      "unscored": 0,
+      "scored": 273,
+      "returned_confidence": {
+        "low": 10
+      }
+    },
+    "current": {
+      "status": "insufficient_evidence",
+      "eligible": 273,
+      "excluded": 0,
+      "unscored": 273,
+      "scored": 0,
+      "returned_confidence": {}
+    }
+  },
+  "routes": [
+    {
+      "route_id": "1",
+      "distance_m": 1280.0,
+      "duration_seconds": 946.8,
+      "samples": 14,
+      "exposure": {
+        "proxy_ug_m3_seconds": 159546.0913043478,
+        "time_weighted_average_ug_m3": 168.51086956521738,
+        "evidence_coverage": 1.0,
+        "covered_duration_seconds": 946.8,
+        "missing_duration_seconds": 0.0,
+        "confidence": "medium",
+        "confidence_score": 0.7147916631016036
+      },
+      "route_class": "lower_exposure",
+      "rank": 1
+    },
+    {
+      "route_id": "2",
+      "distance_m": 1430.0,
+      "duration_seconds": 1051.8000000000002,
+      "samples": 16,
+      "exposure": {
+        "proxy_ug_m3_seconds": 177239.73260869566,
+        "time_weighted_average_ug_m3": 168.51086956521738,
+        "evidence_coverage": 1.0,
+        "covered_duration_seconds": 1051.8000000000002,
+        "missing_duration_seconds": 0.0,
+        "confidence": "medium",
+        "confidence_score": 0.7134215819556845
+      },
+      "route_class": "balanced",
+      "rank": 2
+    },
+    {
+      "route_id": "3",
+      "distance_m": 1720.0,
+      "duration_seconds": 1252.2,
+      "samples": 19,
+      "exposure": {
+        "proxy_ug_m3_seconds": 211009.3108695652,
+        "time_weighted_average_ug_m3": 168.51086956521738,
+        "evidence_coverage": 1.0,
+        "covered_duration_seconds": 1252.2,
+        "missing_duration_seconds": 0.0,
+        "confidence": "medium",
+        "confidence_score": 0.7124319320118269
+      },
+      "route_class": "balanced",
+      "rank": 3
+    }
+  ]
+}

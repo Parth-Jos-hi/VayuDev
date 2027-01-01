@@ -10,7 +10,7 @@
 | 5 | Geospatial implementation validated on venue data | Automated regressions passed; populated venue GiST plans and nearest-order comparison checked. AQ station spatial performance remains unverified because no station rows exist. |
 | 6 | Deterministic scoring implementation validated; policy sign-off open | Unit/integration/API regressions passed. Empty AQ tables produce `insufficient_evidence`. Existing weights remain unchanged; owner approval/version is not recorded. |
 | 7 | Routing and agent implementation validated; live exposure gate open | Automated regressions passed and one Valhalla route plus one minimal LLM request succeeded. These are connectivity checks only. Live pollution-aware ranking remains deferred until Stage 8 ingestion. |
-| 8 | Not started | Provider research exists; no Stage 8 ingestion implementation or AQ observations are present in the test database. |
+| 8 | Historical replay validated | Archived observations scored 273 venues and three walking routes. Live provider qualification remains open. Stage 9 is ready with the dependencies documented in stages/stage-08.md. |
 | 9?14 | Roadmap plans only | Do not infer implementation from stage documents. |
 
 ## Validation summary

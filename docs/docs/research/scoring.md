@@ -53,6 +53,30 @@ change the scoring weights or coverage thresholds.
 
 ## Limits and validation status
 
+### Official methodology cross-check (1 January 2027)
+
+The official CPCB [How AQI is calculated](https://airquality.cpcb.gov.in/ccr_docs/How_AQI_Calculated.pdf)
+and [About National AQI](https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf)
+documents confirm these core rules already represented in the implementation:
+
+- Overall AQI needs data for at least three pollutants, including PM2.5 or
+  PM10; CPCB says at least 16 hours of data are required for a subindex.
+- PM10, PM2.5, NO2, SO2, NH3 and Pb use 24-hour averages; CO and O3 use
+  8-hour averages. The real-time dashboard describes running averages.
+- CPCB calculates pollutant subindices from concentration breakpoints and the
+  overall index is the highest eligible subindex.
+- CPCB's table lists CO in mg/m3 and the other pollutants in ug/m3.
+
+This confirms the broad eligibility and averaging design; it does not establish
+every detail needed to label every repository result an official CPCB AQI.
+The current engine still marks severe open-ended concentrations as
+category-only, treats upper 8-hour ozone as unresolved where the CPCB table
+footnotes one-hour values, and uses provisional interpolation/rounding for
+decimal concentrations. The current observation source's station eligibility
+and quality control also remain unverified. Preserve these limitations in API
+responses and do not silently change the scoring or AQI policy.
+
+
 These experiments use historical station observations, not indoor venue
 measurements. They do not validate wind/local dispersion, current coverage,
 facility access, health safety, or a better venue for a particular person.

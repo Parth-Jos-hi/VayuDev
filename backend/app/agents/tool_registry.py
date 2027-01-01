@@ -63,7 +63,7 @@ def build_tool_registry(db: Session) -> dict[str, RegisteredTool]:
         assert isinstance(arguments, DiscoverVenuesArguments)
         return nearby_venues(venues, air_quality, arguments)
 
-    def station_aqi(arguments: BaseModel) -> dict:
+    def get_station_aqi(arguments: BaseModel) -> dict:
         assert isinstance(arguments, StationAQIArguments)
         station = require_station(air_quality, arguments.station_id)
         return station_aqi(air_quality, station, arguments.as_of)
@@ -99,7 +99,7 @@ def build_tool_registry(db: Session) -> dict[str, RegisteredTool]:
             "get_station_aqi",
             "Get the calculated AQI and averages for one monitoring station.",
             StationAQIArguments,
-            station_aqi,
+            get_station_aqi,
         ),
         "get_venue_score": RegisteredTool(
             "get_venue_score",

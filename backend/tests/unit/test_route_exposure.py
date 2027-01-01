@@ -36,7 +36,7 @@ def test_route_exposure_time_weights_segments_and_reports_coverage(monkeypatch):
     monkeypatch.setattr(exposure, "scoring_station_averages", lambda *args: {})
 
     geometry = [[77.0, 28.0], [77.01, 28.0], [77.02, 28.0]]
-    distance = line_distance_m(geometry)
+    distance = 1.2 * line_distance_m(geometry)  # Original route bends between sampled points.
     result = exposure.calculate_route_exposure(
         _Repository([SimpleNamespace(id="station-1")]), geometry, distance,
         100.0, datetime(2026, 1, 1, tzinfo=timezone.utc), settings,

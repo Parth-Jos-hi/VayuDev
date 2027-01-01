@@ -165,6 +165,20 @@ def test_measurement_over_freshness_boundary_is_stale():
     assert result.is_stale is True
 
 
+def test_future_dated_measurement_is_rejected_instead_of_marked_fresh():
+    future_period_end = NOW + timedelta(minutes=1)
+    result = make_validator().validate(
+        make_measurement(period_end=future_period_end),
+        {"sensor-1": "pm25"},
+        now=NOW,
+    )
+
+    assert result.accepted is False
+    assert result.measurement is None
+    assert result.quality_status == "rejected"
+    assert result.reasons == ("future_observation",)
+
+
 def test_unknown_sensor_is_rejected_with_reason():
     result = make_validator().validate(
         make_measurement(),

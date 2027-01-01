@@ -120,6 +120,7 @@ class PollutantSubIndex(SchemaBase):
 
 
 class AQIResult(SchemaBase):
+    methodology: Literal["provisional"] = "provisional"
     status: AQIStatus
     index: int | None = Field(default=None, ge=0, le=500)
     category: AQICategory | None = None

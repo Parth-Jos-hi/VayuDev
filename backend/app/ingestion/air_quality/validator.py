@@ -85,6 +85,9 @@ class AirQualityMeasurementValidator:
         if coordinate_error is not None:
             return self._rejected((coordinate_error,))
 
+        if measurement.period_end > now:
+            return self._rejected(("future_observation",))
+
         reasons: list[str] = []
         quality_status: QualityStatus = "valid"
         high_limit = self.high_limits[pollutant]
@@ -94,10 +97,7 @@ class AirQualityMeasurementValidator:
                 f"concentration_above_screening_limit:{pollutant}"
             )
 
-        age_seconds = max(
-            0.0,
-            (now - measurement.period_end).total_seconds(),
-        )
+        age_seconds = (now - measurement.period_end).total_seconds()
         return MeasurementValidationResult(
             accepted=True,
             measurement=measurement.model_copy(
