@@ -2,6 +2,12 @@
 
 **Status:** Historical replay validated. Current-data qualification remains open.
 
+**Verification on 2027-01-01:** The archived replay and full backend suite were
+run again successfully. The replay accepted 4,339 distinct historical
+intervals, repeated upserts changed zero rows, and the backend suite passed
+all 869 tests. The replay remains rollback-only and does not establish live
+provider freshness or production route qualification.
+
 ## 8.0 Prerequisites and repository audit
 
 No additional credential is required to begin the Stage 8 OpenAQ path. The local

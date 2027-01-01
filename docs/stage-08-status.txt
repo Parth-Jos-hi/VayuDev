@@ -1,0 +1,152 @@
+VayuDev - Stage 8 Status Report
+Checkpoint date: 1 January 2027
+
+OVERALL STATUS
+--------------
+Stage 8 implementation and historical replay validation are complete.
+
+The repository has a working OpenAQ ingestion pipeline, historical replay,
+AQI/scoring integration, recommendation integration, route exposure logic,
+automated tests and documentation.
+
+Live provider qualification and live pollution-aware route validation remain
+open because there is no qualified fresh PM2.5 observation set and official
+AQI methodology approval is still pending.
+
+
+DONE - IMPLEMENTED AND HISTORICAL VALIDATION PASSED
+--------------------------------------------------
+
+8.0 - Prerequisites and repository audit
+DONE: Existing OpenAQ, Supabase, Open-Meteo, CPCB, Valhalla and LLM
+configuration was inspected. No additional credential is required for the
+historical replay. Manual authenticated API success testing still requires a
+disposable Supabase test-user token.
+
+8.1 - Existing pipeline and research reconciliation
+DONE: Existing OpenAQ client, normalization, validation, ingestion,
+repositories, scoring and routing components were identified and reused.
+No duplicate pipeline was created.
+
+8.2 - Provider research and live API qualification
+PARTIALLY DONE: OpenAQ historical behavior was validated through the archive.
+The bounded live OpenAQ request returned no hourly records in the requested
+24-hour window. CPCB/data.gov.in live ingestion was not performed because
+the avg_value meaning, units, interval and quality rules remain unresolved.
+
+8.3 - Provider selection and data contracts
+DONE for approved scope: OpenAQ is the selected measured historical source.
+Open-Meteo is documented as modeled data only and is not treated as a station
+observation. CPCB remains deferred.
+
+8.4 - CPCB client and configuration
+DONE WITH NO IMPLEMENTATION: CPCB remains intentionally excluded until
+avg_value unit, averaging interval, timestamp meaning, refresh cadence and
+quality rules are confirmed. The existing application has no CPCB ingestion
+client or CPCB setting, and no API mapping was invented.
+
+8.5 - Station and sensor synchronization
+DONE for the replay: 49 OpenAQ sensors were joined to 25 fixed monitoring
+stations using archived IDs and coordinates. The existing live discovery and
+station/sensor upsert pipeline is implemented.
+
+8.6 - Pollutant normalization and measurement validation
+DONE: Supported pollutants and concentration units are normalized. Provider
+flags and malformed flag metadata are rejected. UTC intervals are validated.
+Future-dated observations are rejected with future_observation.
+High concentrations remain accepted as suspect rather than silently deleted.
+
+8.7 - Database persistence and provider-independent ingestion
+DONE for historical replay: The replay used the existing transactional
+repositories and schema. It accepted 4,339 distinct intervals with no excluded
+records in the selected window. A repeated replay upsert changed zero rows.
+The replay created a temporary schema and rolled back all writes.
+
+8.8 - Historical backfill and incremental ingestion
+DONE for implementation and historical replay: The replay preserves original
+UTC timestamps. The live incremental ingestion implementation retains
+per-sensor checkpoints, overlap windows and deduplicated upserts.
+
+8.9 - Scheduling, rate limits and failure recovery
+DONE: Existing jobs support discovery, backfill, incremental and report modes.
+Request budgets, bounded windows, retries, partial-run status and provider
+errors are implemented. Task Scheduler and replay operations are documented.
+
+8.10 - Indian AQI methodology and scoring policy reconciliation
+PARTIALLY DONE: AQI responses identify the methodology as provisional.
+The existing calculation and pollutant sub-index code remain intact.
+Official Indian AQI eligibility, rounding, decimal boundaries, ozone rolling
+windows, severe-range behavior and scoring-policy approval remain unresolved.
+The existing weights and policy are not changed.
+
+8.11 - Data freshness, reliability and spatial coverage validation
+DONE for archived replay: The replay found three fixed stations within 5 km
+of the central origin using idx_air_quality_stations_location.
+Freshness, stale, missing and coverage behavior are implemented.
+Live reliability and route-to-station coverage are not established.
+
+8.12 - Air Quality Agent and API integration
+DONE: Protected air-quality APIs and the get_station_aqi agent tool are
+implemented. The tool forwards historical as_of values and labels AQI output
+provisional. The PM-only archive correctly returned insufficient_data for
+overall AQI.
+
+8.13 - Live recommendation integration and validation
+PARTIALLY DONE: Historical recommendations scored all 273 eligible nearby
+venues; 10 provisional candidates were returned with low confidence.
+At the current time, all 273 venues were unscored because fresh evidence was
+absent. Live recommendation qualification remains open.
+
+8.14 - Stage 7 live pollution-aware routing
+PARTIALLY DONE: Three saved walking alternatives were compared using historical
+outdoor PM2.5 data. Segment duration, coverage and route ranking logic were
+tested. Live route ranking remains unvalidated because fresh, spatially
+relevant PM2.5 observations are unavailable.
+
+8.15 - Security and regression testing
+DONE: Unit, API and integration coverage includes normalization, validation,
+agent tool delegation, route exposure, ingestion, repository behavior and
+authentication boundaries.
+
+Verification on 1 January 2027:
+- Historical replay: 4,339 accepted observations, 0 repeat upserts.
+- Targeted Stage 8 tests: 75 passed.
+- Complete backend suite: 869 passed.
+
+8.16 - Documentation and final handoff
+DONE: Stage 8 status, research boundaries, replay commands, operation
+instructions and remaining blockers are documented in:
+- docs/docs/stages/stage-08.md
+- docs/docs/testing.md
+- docs/stage-08-historical-results.json
+
+
+WHAT REMAINS
+------------
+
+1. Find qualified fresh PM2.5 observations inside the configured one-hour
+   freshness window and with sufficient temporal coverage.
+
+2. Complete provider qualification for OpenAQ with live result freshness,
+   coverage, reliability and publication cadence.
+
+3. Confirm whether CPCB/data.gov.in officially defines avg_value units,
+   averaging interval, timestamp timezone, refresh cadence, quality rules and
+   personal-key limits before implementing a CPCB client.
+
+4. Obtain owner approval and a version for the current scoring weights and
+   reconcile the provisional AQI calculation with official CPCB methodology.
+
+5. Validate real route geometry, station-to-route spatial coverage and live
+   route exposure only after fresh PM2.5 evidence passes the required gates.
+
+6. Configure VAYUDEV_TEST_TOKEN locally and run authenticated manual API
+   success flows if they are required. Never paste or store the token in
+   repository documentation.
+
+
+FINAL CONCLUSION
+----------------
+The available Stage 8 implementation and historical acceptance scope are
+complete. Live data qualification, CPCB qualification, live recommendations
+and live pollution-aware route ranking remain open dependencies.
