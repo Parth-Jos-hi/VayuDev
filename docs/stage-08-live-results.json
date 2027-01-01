@@ -1,0 +1,932 @@
+{
+  "as_of": "2027-01-01 15:01:22.469222+00:00",
+  "location_id": 8118,
+  "sensor_id": 23534,
+  "accepted": 23,
+  "stored": 23,
+  "rejected": {},
+  "pm25": {
+    "pollutant": "pm25",
+    "status": "available",
+    "unit": "\u00b5g/m\u00b3",
+    "window": {
+      "start": "2026-12-31T15:01:22.469222Z",
+      "end": "2027-01-01T15:01:22.469222Z"
+    },
+    "coverage": 0.9365454951157407,
+    "covered_seconds": 80917.530778,
+    "horizon_coverage": 0.9365454951157407,
+    "concentration": 180.62657906923906,
+    "sensor_id": "74cf7660-5308-459c-ab3d-a5d1dfbc0975",
+    "latest_observation_at": "2027-01-01T14:30:00Z",
+    "rejected_observation_count": 0,
+    "accepted_observation_count": 23,
+    "conflicting_seconds": 0.0
+  },
+  "recommendation_status": "provisional_only",
+  "eligible_venues": 273,
+  "scored_venues": 219,
+  "live_routes": {
+    "as_of": "2027-01-01T15:01:22.469222Z",
+    "origin": {
+      "latitude": 28.6396027,
+      "longitude": 77.209199
+    },
+    "destination": {
+      "latitude": 28.6467122,
+      "longitude": 77.212921
+    },
+    "travel_mode": "pedestrian",
+    "provider": "valhalla",
+    "routes": [
+      {
+        "route_id": "2e1491a5-60b8-42b2-93e2-960109eaee81",
+        "rank": 1,
+        "route_class": "lower_exposure",
+        "distance_m": 1282.0,
+        "duration_seconds": 946.637,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              77.209071,
+              28.639441
+            ],
+            [
+              77.208821,
+              28.639593
+            ],
+            [
+              77.208774,
+              28.639621
+            ],
+            [
+              77.208771,
+              28.639653
+            ],
+            [
+              77.208779,
+              28.639685
+            ],
+            [
+              77.208857,
+              28.639786
+            ],
+            [
+              77.209203,
+              28.640277
+            ],
+            [
+              77.20926,
+              28.640396
+            ],
+            [
+              77.208407,
+              28.640409
+            ],
+            [
+              77.20849,
+              28.640697
+            ],
+            [
+              77.208563,
+              28.64104
+            ],
+            [
+              77.208737,
+              28.641772
+            ],
+            [
+              77.208935,
+              28.642646
+            ],
+            [
+              77.20903,
+              28.643104
+            ],
+            [
+              77.209238,
+              28.643899
+            ],
+            [
+              77.209343,
+              28.644387
+            ],
+            [
+              77.209482,
+              28.644941
+            ],
+            [
+              77.209608,
+              28.645425
+            ],
+            [
+              77.209695,
+              28.645724
+            ],
+            [
+              77.209726,
+              28.645845
+            ],
+            [
+              77.20981,
+              28.646193
+            ],
+            [
+              77.209868,
+              28.64642
+            ],
+            [
+              77.209916,
+              28.646637
+            ],
+            [
+              77.209972,
+              28.646845
+            ],
+            [
+              77.210033,
+              28.647067
+            ],
+            [
+              77.210089,
+              28.647265
+            ],
+            [
+              77.211452,
+              28.646998
+            ],
+            [
+              77.21292,
+              28.646708
+            ]
+          ]
+        },
+        "exposure": {
+          "proxy_ug_m3_seconds": 170987.80293036724,
+          "time_weighted_average_ug_m3": 180.62657906923906,
+          "evidence_coverage": 1.0,
+          "covered_duration_seconds": 946.637,
+          "missing_duration_seconds": 0.0,
+          "confidence": "medium",
+          "confidence_score": 0.5345827746270794,
+          "evidence": [],
+          "segments": [
+            {
+              "distance_m": 75.81371735781389,
+              "duration_seconds": 60.1280626267314,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 58.48791902889828,
+              "duration_seconds": 46.38692549105467,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 80.61485239668507,
+              "duration_seconds": 63.935855706368415,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99912562691975,
+              "duration_seconds": 79.30957480868197,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99734678996181,
+              "duration_seconds": 79.30816400831844,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.98120671156666,
+              "duration_seconds": 79.29536326884323,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.98616517349933,
+              "duration_seconds": 79.29929583830442,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99507881772735,
+              "duration_seconds": 79.30636527345484,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.98781532344388,
+              "duration_seconds": 79.3006045766524,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 97.81256918869774,
+              "duration_seconds": 77.575411031515,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99997164786251,
+              "duration_seconds": 79.31024579016136,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.9999470914928,
+              "duration_seconds": 79.31022631443865,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 80.91121951813751,
+              "duration_seconds": 64.17090526547516,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            }
+          ],
+          "limitations": [
+            "PM2.5 exposure is an outdoor-concentration proxy, not inhaled dose.",
+            "Segment duration is approximated from route distance and provider total duration.",
+            "No result represents indoor air quality or a health-safety claim."
+          ]
+        },
+        "explanation": "Route comparison: 1.28 km, 15.8 minutes, estimated time-weighted outdoor PM2.5 180.6 \u00b5g/m\u00b3, 100% environmental evidence coverage."
+      },
+      {
+        "route_id": "173a6e6b-4ae4-4ec7-a8f3-0ac8c7dff1a1",
+        "rank": 2,
+        "route_class": "balanced",
+        "distance_m": 1432.0,
+        "duration_seconds": 1051.569,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              77.209071,
+              28.639441
+            ],
+            [
+              77.208821,
+              28.639593
+            ],
+            [
+              77.208774,
+              28.639621
+            ],
+            [
+              77.208771,
+              28.639653
+            ],
+            [
+              77.208779,
+              28.639685
+            ],
+            [
+              77.208857,
+              28.639786
+            ],
+            [
+              77.209203,
+              28.640277
+            ],
+            [
+              77.20926,
+              28.640396
+            ],
+            [
+              77.209372,
+              28.640414
+            ],
+            [
+              77.209791,
+              28.640483
+            ],
+            [
+              77.20988,
+              28.640497
+            ],
+            [
+              77.210542,
+              28.640601
+            ],
+            [
+              77.210785,
+              28.640635
+            ],
+            [
+              77.210682,
+              28.640991
+            ],
+            [
+              77.210499,
+              28.64186
+            ],
+            [
+              77.210422,
+              28.642256
+            ],
+            [
+              77.210403,
+              28.642403
+            ],
+            [
+              77.21042,
+              28.64258
+            ],
+            [
+              77.210457,
+              28.642723
+            ],
+            [
+              77.210477,
+              28.642803
+            ],
+            [
+              77.210536,
+              28.643021
+            ],
+            [
+              77.210577,
+              28.643223
+            ],
+            [
+              77.210615,
+              28.643436
+            ],
+            [
+              77.210657,
+              28.643655
+            ],
+            [
+              77.210703,
+              28.643877
+            ],
+            [
+              77.210745,
+              28.644093
+            ],
+            [
+              77.210185,
+              28.644184
+            ],
+            [
+              77.209636,
+              28.644307
+            ],
+            [
+              77.209343,
+              28.644387
+            ],
+            [
+              77.209482,
+              28.644941
+            ],
+            [
+              77.209608,
+              28.645425
+            ],
+            [
+              77.209695,
+              28.645724
+            ],
+            [
+              77.209726,
+              28.645845
+            ],
+            [
+              77.20981,
+              28.646193
+            ],
+            [
+              77.209868,
+              28.64642
+            ],
+            [
+              77.209916,
+              28.646637
+            ],
+            [
+              77.209972,
+              28.646845
+            ],
+            [
+              77.210033,
+              28.647067
+            ],
+            [
+              77.210089,
+              28.647265
+            ],
+            [
+              77.211452,
+              28.646998
+            ],
+            [
+              77.21292,
+              28.646708
+            ]
+          ]
+        },
+        "exposure": {
+          "proxy_ug_m3_seconds": 189941.31112526063,
+          "time_weighted_average_ug_m3": 180.62657906923906,
+          "evidence_coverage": 1.0,
+          "covered_duration_seconds": 1051.569,
+          "missing_duration_seconds": 0.0,
+          "confidence": "medium",
+          "confidence_score": 0.5361029611299908,
+          "evidence": [],
+          "segments": [
+            {
+              "distance_m": 75.81371735781389,
+              "duration_seconds": 60.44505705287452,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 90.98616113098113,
+              "duration_seconds": 72.54180235784672,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 85.82473779953384,
+              "duration_seconds": 68.42668257983975,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.95761786700015,
+              "duration_seconds": 79.69460046820312,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.60879842782397,
+              "duration_seconds": 79.41649234164015,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.91796762616892,
+              "duration_seconds": 79.66298796913658,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 80.6058927030822,
+              "duration_seconds": 64.26578135247605,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.92301274267926,
+              "duration_seconds": 79.66701035935743,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 85.53916935117022,
+              "duration_seconds": 68.19900345058176,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.9884994709581,
+              "duration_seconds": 79.7192218741726,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.98864174485044,
+              "duration_seconds": 79.71933530685786,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 71.640519991248,
+              "duration_seconds": 57.117833936713964,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99999564926905,
+              "duration_seconds": 79.72838759217342,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99998973899872,
+              "duration_seconds": 79.72838288000997,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 29.14447434459713,
+              "duration_seconds": 23.23642047811608,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            }
+          ],
+          "limitations": [
+            "PM2.5 exposure is an outdoor-concentration proxy, not inhaled dose.",
+            "Segment duration is approximated from route distance and provider total duration.",
+            "No result represents indoor air quality or a health-safety claim."
+          ]
+        },
+        "explanation": "Route comparison: 1.43 km, 17.5 minutes, estimated time-weighted outdoor PM2.5 180.6 \u00b5g/m\u00b3, 100% environmental evidence coverage."
+      },
+      {
+        "route_id": "9c936778-3238-4bbc-8da5-a7cb304fbfc8",
+        "rank": 3,
+        "route_class": "balanced",
+        "distance_m": 1718.0,
+        "duration_seconds": 1252.327,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              77.209071,
+              28.639441
+            ],
+            [
+              77.208821,
+              28.639593
+            ],
+            [
+              77.208774,
+              28.639621
+            ],
+            [
+              77.208771,
+              28.639653
+            ],
+            [
+              77.208779,
+              28.639685
+            ],
+            [
+              77.208857,
+              28.639786
+            ],
+            [
+              77.209203,
+              28.640277
+            ],
+            [
+              77.20926,
+              28.640396
+            ],
+            [
+              77.209372,
+              28.640414
+            ],
+            [
+              77.209791,
+              28.640483
+            ],
+            [
+              77.20988,
+              28.640497
+            ],
+            [
+              77.210542,
+              28.640601
+            ],
+            [
+              77.210785,
+              28.640635
+            ],
+            [
+              77.210682,
+              28.640991
+            ],
+            [
+              77.211302,
+              28.641105
+            ],
+            [
+              77.211768,
+              28.641176
+            ],
+            [
+              77.211815,
+              28.641195
+            ],
+            [
+              77.211842,
+              28.641228
+            ],
+            [
+              77.211856,
+              28.641287
+            ],
+            [
+              77.211845,
+              28.641389
+            ],
+            [
+              77.211451,
+              28.642926
+            ],
+            [
+              77.211869,
+              28.64298
+            ],
+            [
+              77.211918,
+              28.643009
+            ],
+            [
+              77.211949,
+              28.643069
+            ],
+            [
+              77.211967,
+              28.643212
+            ],
+            [
+              77.211998,
+              28.64342
+            ],
+            [
+              77.212053,
+              28.64362
+            ],
+            [
+              77.212395,
+              28.643637
+            ],
+            [
+              77.212386,
+              28.643696
+            ],
+            [
+              77.212347,
+              28.643833
+            ],
+            [
+              77.2124,
+              28.644051
+            ],
+            [
+              77.21243,
+              28.644254
+            ],
+            [
+              77.212449,
+              28.644458
+            ],
+            [
+              77.210878,
+              28.644727
+            ],
+            [
+              77.20978,
+              28.644937
+            ],
+            [
+              77.209822,
+              28.645147
+            ],
+            [
+              77.209873,
+              28.645382
+            ],
+            [
+              77.209608,
+              28.645425
+            ],
+            [
+              77.209695,
+              28.645724
+            ],
+            [
+              77.209726,
+              28.645845
+            ],
+            [
+              77.20981,
+              28.646193
+            ],
+            [
+              77.209868,
+              28.64642
+            ],
+            [
+              77.209916,
+              28.646637
+            ],
+            [
+              77.209972,
+              28.646845
+            ],
+            [
+              77.210033,
+              28.647067
+            ],
+            [
+              77.210089,
+              28.647265
+            ],
+            [
+              77.211452,
+              28.646998
+            ],
+            [
+              77.21292,
+              28.646708
+            ]
+          ]
+        },
+        "exposure": {
+          "proxy_ug_m3_seconds": 226203.54188604295,
+          "time_weighted_average_ug_m3": 180.62657906923906,
+          "evidence_coverage": 1.0,
+          "covered_duration_seconds": 1252.327,
+          "missing_duration_seconds": 0.0,
+          "confidence": "medium",
+          "confidence_score": 0.5374578830083594,
+          "evidence": [],
+          "segments": [
+            {
+              "distance_m": 75.81371735781389,
+              "duration_seconds": 64.07252509540263,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 90.98616113098113,
+              "duration_seconds": 76.8952281403767,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 85.82473779953384,
+              "duration_seconds": 72.53314912014687,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 76.87980875100959,
+              "duration_seconds": 64.97351201340506,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 74.31889855855296,
+              "duration_seconds": 62.80920734280262,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.9999999216534,
+              "duration_seconds": 84.5131030085286,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 73.34778764296748,
+              "duration_seconds": 61.98849137374379,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 78.46543886287655,
+              "duration_seconds": 66.31357722423134,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 83.58309303422155,
+              "duration_seconds": 70.63866556906895,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 100.00001277014033,
+              "duration_seconds": 84.5131138671836,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99445888345481,
+              "duration_seconds": 84.50842010520442,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 71.78735689305014,
+              "duration_seconds": 60.669722925656195,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 79.71946956632623,
+              "duration_seconds": 67.37339748522666,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.98596135424506,
+              "duration_seconds": 84.50123857958458,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 75.59728769974608,
+              "duration_seconds": 63.889613675395466,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 99.99997431303817,
+              "duration_seconds": 84.51308136589321,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 100.00001417498436,
+              "duration_seconds": 84.51311505446088,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            },
+            {
+              "distance_m": 15.509829336281928,
+              "duration_seconds": 13.107838053688479,
+              "pm25_concentration_ug_m3": 180.62657906923906,
+              "pm25_status": "available",
+              "station_count": 1
+            }
+          ],
+          "limitations": [
+            "PM2.5 exposure is an outdoor-concentration proxy, not inhaled dose.",
+            "Segment duration is approximated from route distance and provider total duration.",
+            "No result represents indoor air quality or a health-safety claim."
+          ]
+        },
+        "explanation": "Route comparison: 1.72 km, 20.9 minutes, estimated time-weighted outdoor PM2.5 180.6 \u00b5g/m\u00b3, 100% environmental evidence coverage."
+      }
+    ],
+    "lowest_exposure_route_id": "2e1491a5-60b8-42b2-93e2-960109eaee81",
+    "fastest_route_id": "2e1491a5-60b8-42b2-93e2-960109eaee81",
+    "shortest_route_id": "2e1491a5-60b8-42b2-93e2-960109eaee81",
+    "limitations": [
+      "Routes and exposure estimates are for pedestrian travel planning.",
+      "Real endpoint availability and provider data may change."
+    ]
+  },
+  "openaq_requests": 3
+}

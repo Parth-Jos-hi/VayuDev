@@ -9,9 +9,8 @@ The repository has a working OpenAQ ingestion pipeline, historical replay,
 AQI/scoring integration, recommendation integration, route exposure logic,
 automated tests and documentation.
 
-Live provider qualification and live pollution-aware route validation remain
-open because there is no qualified fresh PM2.5 observation set and official
-AQI methodology approval is still pending.
+Live recommendations and live pollution-aware routing passed for a bounded
+Delhi snapshot. Broader feed reliability and formal policy approval remain open.
 
 
 DONE - IMPLEMENTED AND HISTORICAL VALIDATION PASSED
@@ -29,10 +28,7 @@ repositories, scoring and routing components were identified and reused.
 No duplicate pipeline was created.
 
 8.2 - Provider research and live API qualification
-PARTIALLY DONE: OpenAQ historical behavior was validated through the archive.
-The bounded live OpenAQ request returned no hourly records in the requested
-24-hour window. CPCB/data.gov.in live ingestion was not performed because
-the avg_value meaning, units, interval and quality rules remain unresolved.
+SNAPSHOT PASS: New Delhi station 8118, PM2.5 sensor 23534, supplied 23 valid hourly observations. One repeat read confirmed the same latest interval and 23 records. Observation spacing was usually 60 minutes with one 120-minute gap. Publication cadence and reliability across stations and days remain unverified.
 
 8.3 - Provider selection and data contracts
 DONE for approved scope: OpenAQ is the selected measured historical source.
@@ -75,15 +71,15 @@ errors are implemented. Task Scheduler and replay operations are documented.
 8.10 - Indian AQI methodology and scoring policy reconciliation
 PARTIALLY DONE: AQI responses identify the methodology as provisional.
 The existing calculation and pollutant sub-index code remain intact.
-Official Indian AQI eligibility, rounding, decimal boundaries, ozone rolling
-windows, severe-range behavior and scoring-policy approval remain unresolved.
+Published eligibility is documented. Exact rounding, decimal boundaries, ozone
+rolling windows, severe-range behavior and scoring-policy approval remain open.
 The existing weights and policy are not changed.
 
 8.11 - Data freshness, reliability and spatial coverage validation
 DONE for archived replay: The replay found three fixed stations within 5 km
 of the central origin using idx_air_quality_stations_location.
 Freshness, stale, missing and coverage behavior are implemented.
-Live reliability and route-to-station coverage are not established.
+Live coverage passed for the three tested alternatives. Multi-day and multi-station reliability remains open.
 
 8.12 - Air Quality Agent and API integration
 DONE: Protected air-quality APIs and the get_station_aqi agent tool are
@@ -92,16 +88,10 @@ provisional. The PM-only archive correctly returned insufficient_data for
 overall AQI.
 
 8.13 - Live recommendation integration and validation
-PARTIALLY DONE: Historical recommendations scored all 273 eligible nearby
-venues; 10 provisional candidates were returned with low confidence.
-At the current time, all 273 venues were unscored because fresh evidence was
-absent. Live recommendation qualification remains open.
+PASS for the tested snapshot: 219 of 273 eligible nearby venues scored as provisional. 54 remained unscored. Historical replay also passed.
 
 8.14 - Stage 7 live pollution-aware routing
-PARTIALLY DONE: Three saved walking alternatives were compared using historical
-outdoor PM2.5 data. Segment duration, coverage and route ranking logic were
-tested. Live route ranking remains unvalidated because fresh, spatially
-relevant PM2.5 observations are unavailable.
+PASS for one live Valhalla origin–destination pair and time. Three alternatives had full estimated duration coverage using the same nearby monitor and estimated 180.63 ug/m3. Route 1 won the concentration tie on travel time. Tests across additional stations and times remain outside this snapshot.
 
 8.15 - Security and regression testing
 DONE: Unit, API and integration coverage includes normalization, validation,
@@ -121,32 +111,34 @@ instructions and remaining blockers are documented in:
 - docs/stage-08-historical-results.json
 
 
-WHAT REMAINS
-------------
+LIVE EVIDENCE AND REMAINING DEPENDENCIES
+---------------------------------------
+At 2027-01-01 15:01:22 UTC the latest accepted period ended at 14:30 UTC.
+Coverage was 93.65% of the 24-hour scoring window (22.48 covered hours).
+The oldest retained portion of the first interval was clipped at the start
+of that rolling window. All 23 accepted records were stored in a rollback-only
+schema on the isolated test database. No observations were left in shared tables.
 
-1. Find qualified fresh PM2.5 observations inside the configured one-hour
-   freshness window and with sufficient temporal coverage.
+The new live check used three OpenAQ requests and one successful Valhalla route
+request. It returned 219 provisional venue scores from 273 eligible venues.
+A follow-up probe at 15:02 UTC confirmed the sensor rows were still available.
+The earlier hourly probe for station 17 was empty, demonstrating that qualifying
+this monitor does not establish Delhi-wide feed reliability.
 
-2. Complete provider qualification for OpenAQ with live result freshness,
-   coverage, reliability and publication cadence.
+The prior full suite passed 869 tests. After adding the bounded live check,
+776 unit and API tests passed. The live job itself ran against the isolated
+database. See docs/stage-08-live-results.json for timestamped evidence.
 
-3. Confirm whether CPCB/data.gov.in officially defines avg_value units,
-   averaging interval, timestamp timezone, refresh cadence, quality rules and
-   personal-key limits before implementing a CPCB client.
+1. OpenAQ is qualified for this snapshot. A sustained sample across days and
+   stations is needed to estimate publication lag and operational reliability.
+2. CPCB catalog metadata says hourly, but the resource contract does not define
+   avg_value units, its exact interval, last_update timezone or key-wide quotas.
+   CPCB integration stays deferred pending an authoritative field specification.
+3. The published CPCB AQI eligibility and averaging rules are documented.
+   Edge handling and calculator parity remain provisional. Venue weight
+   approval and a formal policy version depend on the project owner.
+4. Manual authenticated HTTP success checks depend on a disposable Supabase
+   access token provided locally as VAYUDEV_TEST_TOKEN. Automated authentication
+   and API tests passed.
 
-4. Obtain owner approval and a version for the current scoring weights and
-   reconcile the provisional AQI calculation with official CPCB methodology.
-
-5. Validate real route geometry, station-to-route spatial coverage and live
-   route exposure only after fresh PM2.5 evidence passes the required gates.
-
-6. Configure VAYUDEV_TEST_TOKEN locally and run authenticated manual API
-   success flows if they are required. Never paste or store the token in
-   repository documentation.
-
-
-FINAL CONCLUSION
-----------------
-The available Stage 8 implementation and historical acceptance scope are
-complete. Live data qualification, CPCB qualification, live recommendations
-and live pollution-aware route ranking remain open dependencies.
+Stage 9 readiness: READY WITH DOCUMENTED DEPENDENCIES.

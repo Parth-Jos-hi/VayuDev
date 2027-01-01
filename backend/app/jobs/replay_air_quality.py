@@ -1,4 +1,5 @@
 """Replay archived Delhi PM intervals in a rollback-only schema on the test database."""
+import argparse
 import csv
 import json
 import re
@@ -12,15 +13,22 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.agents.tool_registry import build_tool_registry
+from app.clients.openaq import OpenAQClient
 from app.core.config import settings
+from app.core.exceptions import ExternalServiceError
 from app.db.models import AirQualityStation, AirQualitySensor, AirQualityMeasurement
 from app.db.repositories.air_quality import AirQualityRepository
 from app.db.repositories.air_quality_reads import AirQualityReads
 from app.db.repositories.venues import VenueReads
 from app.db.session import engine
+from app.ingestion.air_quality.normalizer import MeasurementNormalizer, MeasurementNormalizationError
 from app.ingestion.air_quality.validator import AirQualityMeasurementValidator
 from app.schemas.air_quality import StationIngestion, SensorIngestion, MeasurementIngestion
+from app.schemas.routing import RouteQuery
 from app.schemas.scoring import RecommendationQuery
+from app.services.air_quality_reads import scoring_station_averages
+from app.services.scoring.aggregation import analytical_horizon
+from app.services.routing.routing_service import compare_routes
 from app.services.recommendation_service import recommend_venues
 from app.services.routing.geometry import sample_line, line_distance_m
 from app.services.routing.exposure import calculate_route_exposure
@@ -92,7 +100,75 @@ def compare(reads: AirQualityReads) -> list[dict]:
     return rank_routes(routes, settings)
 
 
+def live_check(session: Session, location_id: int, sensor_id: int) -> dict:
+    """Check one known PM2.5 sensor with a shared, bounded request budget."""
+    as_of = datetime.now(timezone.utc)
+    config = settings.model_copy(update={"openaq_max_request_budget": 5, "openaq_max_retries": 0})
+    client = OpenAQClient(config=config)
+    try:
+        location = client.fetch_location(location_id)
+        if location.get("isMonitor") is not True or location.get("isMobile") is not False:
+            raise ValueError("Live qualification requires a fixed monitor")
+        if not any(sensor["id"] == sensor_id and sensor["parameter"]["name"] == "pm25"
+                   for sensor in client.fetch_sensors(location_id)):
+            raise ValueError("The selected location does not advertise that PM2.5 sensor")
+        hourly = client.fetch_hourly_measurements(sensor_id, as_of - timedelta(days=1), as_of)
+    finally:
+        client.close()
+
+    normalizer = MeasurementNormalizer()
+    validator = AirQualityMeasurementValidator()
+    measurements = []
+    rejected = Counter()
+    external_id = str(sensor_id)
+    for row in hourly:
+        try:
+            measurement = normalizer.normalize(row, external_id, aggregation_type="hourly", expected_pollutant="pm25")
+        except MeasurementNormalizationError as error:
+            rejected[str(error)] += 1
+            continue
+        result = validator.validate(measurement, {external_id: "pm25"}, now=as_of)
+        if result.accepted:
+            measurements.append(result.measurement)
+        else:
+            rejected.update(result.reasons)
+    station = StationIngestion(source="openaq", external_id=str(location_id),
+                               name=location["name"], **location["coordinates"])
+    repo = AirQualityRepository(session)
+    repo.upsert_stations([station], as_of)
+    repo.upsert_sensors([SensorIngestion(source="openaq", external_id=external_id,
+        station_external_id=station.external_id, pollutant="pm25", original_unit="?g/m?")], as_of)
+    writes = repo.upsert_measurements(measurements, "openaq", as_of)
+    reads = AirQualityReads(session)
+    station_id = session.scalar(select(AirQualityStation.id))
+    pm25 = scoring_station_averages(reads, {station_id}, analytical_horizon(as_of), as_of)[station_id]["pm25"].average
+    response = recommend_venues(VenueReads(session), reads, RecommendationQuery(
+        latitude=28.6396027, longitude=77.209199, as_of=as_of))
+    report = {
+        "as_of": as_of, "location_id": location_id, "sensor_id": sensor_id,
+        "openaq_requests": client.http.requests_used,
+        "accepted": len(measurements), "stored": writes.records_upserted, "rejected": dict(rejected),
+        "pm25": pm25.model_dump(mode="json"), "recommendation_status": response.status,
+        "eligible_venues": response.eligible_count,
+        "scored_venues": response.eligible_count - response.unscored_count,
+    }
+    if pm25.status.value == "available":
+        try:
+            routes = compare_routes(reads, RouteQuery(
+                origin={"latitude": 28.6396027, "longitude": 77.209199},
+                destination={"latitude": 28.6467122, "longitude": 77.212921},
+                as_of=as_of))
+        except ExternalServiceError as error:
+            report["routing_status"] = type(error).__name__
+        else:
+            report["live_routes"] = routes.model_dump(mode="json")
+    return report
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live-sensor", nargs=2, type=int, metavar=("LOCATION_ID", "SENSOR_ID"))
+    options = parser.parse_args()
     with engine.connect() as connection, Session(bind=connection) as session:
         # All writes target fresh relations. Closing the connection rolls back the schema and rows.
         connection.begin()
@@ -103,6 +179,9 @@ def main() -> None:
         for model in (AirQualityStation, AirQualitySensor, AirQualityMeasurement):
             model.__table__.create(connection)
         session.begin()
+        if options.live_sensor:
+            print(json.dumps(live_check(session, *options.live_sensor), default=str, indent=2))
+            return
         counts = load(session)
         connection.exec_driver_sql("ANALYZE air_quality_stations")
         plan = session.execute(text("""

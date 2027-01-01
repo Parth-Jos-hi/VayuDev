@@ -1,6 +1,6 @@
 # Stage 8 — Air quality agent and data pipeline
 
-**Status:** Historical replay validated. Current-data qualification remains open.
+**Status:** Historical replay and one live Delhi scenario passed. Broader provider reliability remains open.
 
 **Verification on 2027-01-01:** The archived replay and full backend suite were
 run again successfully. The replay accepted 4,339 distinct historical
@@ -60,8 +60,7 @@ remain insufficient when qualified observations are absent.
 The single bounded live OpenAQ query returned HTTP-successful JSON but zero
 hourly records for the requested 24-hour period. It did not write to the
 database. This is a failed freshness/coverage check for that sensor, not proof
-that OpenAQ has no usable Delhi data. Further live queries and any live route
-validation remain pending until a qualified fresh observation set is found.
+that OpenAQ has no usable Delhi data. The live follow-up below found qualified observations at a different sensor.
 No CPCB personal-key request was made. Provider research does not establish
 that CPCB `avg_value` is a concentration or a defined averaging interval, and
 no new CPCB mapping will be inferred from it.
@@ -69,7 +68,7 @@ no new CPCB mapping will be inferred from it.
 One location page returned 100 Delhi-bounds locations and 98 listed a PM2.5 sensor. Seven location-level update timestamps were recent. The earlier latest-row check did not join sensor IDs to sensor metadata, so its pollutant count is inconclusive. Direct hourly queries for the historical research sensor and 11 additional selected PM2.5 sensors returned zero rows in the requested 24-hour windows. The approved historical replay below uses recorded intervals from a different date.
 ## Stage 8 historical acceptance and Stage 9 handoff
 
-**READY WITH DOCUMENTED DEPENDENCIES.** The approved historical workflow is operational. Current provider qualification and Stage 7 live routing remain open.
+**READY WITH DOCUMENTED DEPENDENCIES.** The approved historical workflow is operational. The live follow-up below closes the Stage 7 gate for the tested route pair and timestamp.
 
 | Substage | Result |
 |---|---|
@@ -87,7 +86,7 @@ One location page returned 100 Delhi-bounds locations and 98 listed a PM2.5 sens
 | 8.11 | PostGIS found three fixed stations within 5 km using idx_air_quality_stations_location. EXPLAIN ANALYZE took 132.447 ms in the replay schema. |
 | 8.12 | Fixed and exercised the get_station_aqi callback. The PM-only archive produced insufficient_data for overall AQI. |
 | 8.13 | All 273 eligible nearby venues scored historically. The ten returned provisional candidates had low confidence. At current time all 273 were unscored. |
-| 8.14 | Compared three saved walking alternatives with 100% estimated duration coverage. Current route ranking remains unverified. |
+| 8.14 | Compared three saved walking alternatives with 100% estimated duration coverage. The live follow-up below also verified ranking for this route pair. |
 | 8.15 | See testing.md for automated regression evidence. |
 | 8.16 | Historical workflow reproducible using the commands below. |
 
@@ -140,7 +139,7 @@ added to `backend/tests/unit/test_air_quality_validator.py`.
 - Confirm whether CPCB/data.gov.in can authoritatively document `avg_value` units, time interval, timestamp timezone, refresh cadence, quality control and personal-key limits. Until then, keep it out of normalized concentration history, venue scores and route exposure.
 - Keep modeled Open-Meteo values distinct from measured OpenAQ/CPCB values. Do not convert model output to station observations.
 - Reconcile the existing provisional Indian AQI outputs against official eligibility, pollutant coverage, rounding, decimal boundaries, ozone rolling windows and severe-range behavior. Preserve current policy until its unresolved rules are verified and versioned.
-- Validate real route geometry only after fresh PM2.5 observations pass station-to-route spatial and temporal coverage checks. The Stage 7 live routing gate remains open.
+- Repeat the live route check across other times and station coverage before making broad availability claims.
 - Authenticated manual API success flows still depend on a disposable Supabase user's short-lived `VAYUDEV_TEST_TOKEN`; this is not required for the automated regression suite or current read-only audit.
 
 ### Existing implementation to reuse
@@ -176,4 +175,45 @@ added to `backend/tests/unit/test_air_quality_validator.py`.
 
 The archived scenario uses the original study data and one central Delhi origin. The candidate venues are provisional. Ten returned venue confidence scores were low. Coverage of the saved paths reflects station proximity and observation time. No personal exposure or indoor measurements were available. The station plan is a single development measurement. The database schema and migrations stay at the previously documented revision; the replay does not query or modify Alembic history. Run counters for a scheduled live feed cannot be inferred from replay row counts.
 
-The historical acceptance scope is complete. Current provider reliability, paid-plan suitability, authenticated manual success calls, continuous collection and formal scoring policy approval remain open. Whole-project percentage has no approved workload denominator. Stage 9 owner management can proceed independently.
+The historical and single-snapshot live acceptance scopes are complete. Sustained provider reliability, paid-plan suitability, authenticated manual success calls, continuous collection and formal scoring policy approval remain open. Whole-project percentage has no approved workload denominator. Stage 9 owner management can proceed independently.
+
+## Live follow-up on 1 January 2027
+
+At 15:01:22 UTC, OpenAQ station 8118 and sensor 23534 provided 23 valid
+hourly PM2.5 intervals. The newest ended at 14:30 UTC. After clipping to
+the scoring window, 22.48 hours (93.65%) were covered. A repeat read at
+15:02 UTC found 21 one-hour steps and one two-hour gap between interval
+ends. This measures reporting intervals within one window. Publication lag
+and reliability across days and stations need a longer observation period.
+
+The existing recommendation service scored 219 of 273 eligible venues as
+provisional. Valhalla returned three pedestrian alternatives between
+General Library and Dr. Krishan Gola. Each had 100% duration coverage,
+medium model confidence and the same 180.63 µg/m³ outdoor PM2.5 estimate
+using one station. The selected route won on travel time after the
+concentration tie.
+
+| Rank | Distance | Duration | Exposure proxy (µg·s/m³) |
+|---|---:|---:|---:|
+| 1 | 1,282 m | 946.637 s | 170,988 |
+| 2 | 1,432 m | 1,051.569 s | 189,941 |
+| 3 | 1,718 m | 1,252.327 s | 226,204 |
+
+[Live qualification results](../../stage-08-live-results.json) include
+the decoded geometries, segment coverage, station window and ranking.
+Run the same check from the backend directory against the isolated test
+database. This mode verifies location and sensor metadata, uses at most
+five OpenAQ requests without retries, and calls Valhalla only when PM2.5
+qualifies. The temporary schema rolls back on exit.
+
+```powershell
+..\.venv\Scripts\python.exe -m app.jobs.replay_air_quality --live-sensor 8118 23534
+```
+
+CPCB's [resource catalog](https://data.gov.in/resource/real-time-air-quality-index-various-locations)
+describes hourly granularity. The [API contract](https://api.data.gov.in/swagger/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69)
+still leaves the exact averaging window, units, timestamp timezone and
+personal key limits open. AQI stays provisional pending official calculator
+parity and policy sign-off. The official three-pollutant rule, PM requirement,
+averaging periods and 16-hour minimum are already documented in the
+[methodology](https://airquality.cpcb.gov.in/ccr_docs/How_AQI_Calculated.pdf).
