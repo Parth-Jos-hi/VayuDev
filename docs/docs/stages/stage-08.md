@@ -217,3 +217,22 @@ personal key limits open. AQI stays provisional pending official calculator
 parity and policy sign-off. The official three-pollutant rule, PM requirement,
 averaging periods and 16-hour minimum are already documented in the
 [methodology](https://airquality.cpcb.gov.in/ccr_docs/How_AQI_Calculated.pdf).
+
+
+### Second-day OpenAQ check on 2 January 2027
+
+The bounded follow-up used seven read-only requests at 04:13 UTC. It
+checked the six most recently updated fixed PM2.5 locations on the first
+Delhi-bounds listing page. Sensor 23534 at location 8118 again qualified
+with 23 valid intervals, 92.82% coverage and a latest period ending at
+03:30 UTC. The other five were stale, with only 6 or 7 covered hours.
+This confirms repeat availability for the tested monitor and shows uneven
+availability across the sampled stations. It does not estimate long-term
+publication reliability. The per-sensor results are in the
+[Stage 8 status report](../../stage-08-status.txt).
+
+[CPCB lists a manual AQI calculator](https://app.cpcbccr.com/ccr_docs).
+Its workbook links returned HTML or refused the download during the check.
+The repository keeps the provisional methodology until calculator parity
+can be verified. The owner decision on scoring weights and the disposable
+token for manual authenticated requests remain separate dependencies.

@@ -9,8 +9,10 @@ The repository has a working OpenAQ ingestion pipeline, historical replay,
 AQI/scoring integration, recommendation integration, route exposure logic,
 automated tests and documentation.
 
-Live recommendations and live pollution-aware routing passed for a bounded
-Delhi snapshot. Broader feed reliability and formal policy approval remain open.
+A bounded Delhi
+scenario passed live recommendation and routing validation. A second-day scan
+confirmed fresh evidence at the same monitor, with uneven coverage elsewhere.
+Broader feed reliability and formal policy approval remain open.
 
 
 DONE - IMPLEMENTED AND HISTORICAL VALIDATION PASSED
@@ -129,8 +131,9 @@ The prior full suite passed 869 tests. After adding the bounded live check,
 776 unit and API tests passed. The live job itself ran against the isolated
 database. See docs/stage-08-live-results.json for timestamped evidence.
 
-1. OpenAQ is qualified for this snapshot. A sustained sample across days and
-   stations is needed to estimate publication lag and operational reliability.
+1. OpenAQ supported the tested scenario on 1 January. A six-sensor follow-up
+   on 2 January confirmed one qualifying monitor. A longer sample across days
+   and stations is needed to estimate publication lag and operational reliability.
 2. CPCB catalog metadata says hourly, but the resource contract does not define
    avg_value units, its exact interval, last_update timezone or key-wide quotas.
    CPCB integration stays deferred pending an authoritative field specification.
@@ -140,5 +143,29 @@ database. See docs/stage-08-live-results.json for timestamped evidence.
 4. Manual authenticated HTTP success checks depend on a disposable Supabase
    access token provided locally as VAYUDEV_TEST_TOKEN. Automated authentication
    and API tests passed.
+
+SECOND-DAY PROVIDER CHECK
+-------------------------
+2027-01-02 04:13:27 UTC. Seven read-only OpenAQ requests: one Delhi-bounds
+location page and hourly history for the six most recently updated fixed
+PM2.5 locations on that page. History was queried for the prior 24 hours.
+This was a selected sample, not a city-wide reliability estimate.
+
+Location  Sensor    Valid hours  Latest UTC  Window coverage  Eligibility
+8118      23534     23           03:30       92.82%           Available
+8915      12235124   7           02:30       29.17%           Stale
+17        12234787   6           01:30       25.00%           Stale
+50        12234796   6           01:30       25.00%           Stale
+5586      12234769   6           01:30       25.00%           Stale
+5630      12234726   6           01:30       25.00%           Stale
+
+Sensor 23534 had one two-hour gap between interval ends. Its newest period
+ended 43 minutes before the check. The five stale feeds also fell below
+the 16-hour scoring requirement. No provider rows were written.
+
+CPCB lists a manual calculator, but the download endpoints returned HTML
+or refused the request during verification. Workbook parity remains open.
+The timestamp, units and aggregation semantics of the data.gov.in snapshot
+remain a separate dependency. No scoring weight approval was recorded. The 2 January full backend regression run passed all 869 tests in 279.32 seconds.
 
 Stage 9 readiness: READY WITH DOCUMENTED DEPENDENCIES.
